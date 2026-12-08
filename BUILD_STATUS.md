@@ -43,5 +43,8 @@ Open all seven days; booking horizon 60 days; one centre; registration and passw
 None. Push and Vercel deployment authorized by the user.
 Existing remote `slotsync` points at github.com/slok/sloth: do not push there.
 
+## G5 checkpoint (13:00 IST)
+Login throttling and workload rule on reschedule: done. 53/53 tests; production smoke 33/33. Calendar export skipped. Feature freeze 13:10.
+
 ## Next tasks
-User check of deployed screens, README, PPTX, DOCX, final redeploy and SHA.
+User check of deployed screens, slides and speaker notes; submit URL, repository and SHA.

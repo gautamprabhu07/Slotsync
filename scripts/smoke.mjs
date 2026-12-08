@@ -47,8 +47,21 @@ const avail = await asha("GET", `/api/availability?vehicleId=${vehicle.id}&servi
 const slot = avail.data.slots.find((s) => s.available);
 check("availability has open slots", !!slot, date);
 
+// Workload rule: expected technician computed from the live schedule before booking.
+const before = (await manager("GET", `/api/manager/schedule?date=${date}`)).data.appointments;
+const techs = (await manager("GET", "/api/manager/resources")).data.technicians.filter((t) => t.isActive);
+const from = Date.parse(slot.startAt);
+const to = from + 30 * 60_000;
+const jobs = (id) => before.filter((a) => a.technician.id === id);
+const load = (id) => jobs(id).reduce((m, a) => m + Date.parse(a.endAt) - Date.parse(a.startAt), 0);
+const expected = techs
+  .filter((t) => !jobs(t.id).some((a) => Date.parse(a.startAt) < to && from < Date.parse(a.endAt)))
+  .map((t) => t.id)
+  .sort((x, y) => load(x) - load(y) || x.localeCompare(y))[0];
+
 const booked = await asha("POST", "/api/appointments", { vehicleId: vehicle.id, serviceId: "brake", startAt: slot.startAt });
 check("booking created", booked.status === 201, booked.data && `${booked.data.reference} ${booked.data.bay.name} ${booked.data.technician.name} ${booked.data.startAt}`);
+check("least-loaded free technician assigned", booked.data?.technician.id === expected, `${booked.data?.technician.id} expected ${expected}`);
 const again = await asha("POST", "/api/appointments", { vehicleId: vehicle.id, serviceId: "brake", startAt: slot.startAt });
 check("same vehicle and time rejected", again.status === 409, again.error?.code);
 
@@ -94,6 +107,24 @@ check("resources", resources.data?.bays.length === 3 && resources.data.technicia
 const stats = (await manager("GET", "/api/manager/analytics")).data;
 check("analytics from data", stats?.volume.length === 7 && stats.estimatedRevenueInr > 0,
   stats && `revenue ${stats.estimatedRevenueInr}, today ${stats.todayTotal}, in service ${stats.inService}`);
+
+// Login throttle, using a throwaway unknown email so demo accounts are untouched.
+// Each run spends 6 of this address's 30 failures per 15 minutes.
+const guess = () =>
+  fetch(base + "/api/auth/login", {
+    method: "POST",
+    headers: { origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ email: `smoke-${stamp}@slotsync.test`, password: "wrong-password" }),
+    signal: AbortSignal.timeout(30_000),
+  });
+const stamp = Date.now();
+const tries = [];
+for (let i = 0; i < 6; i++) tries.push(await guess());
+const codes = tries.map((r) => r.status).join(" ");
+check("login throttled after five failures", codes === "401 401 401 401 401 429", codes);
+const retry = Number(tries[5].headers.get("retry-after"));
+check("retry-after returned", retry > 0 && retry <= 900, `${retry}s`);
+await session("asha");
 
 console.log(failures ? `${failures} FAILED` : "all passed");
 process.exitCode = failures ? 1 : 0;

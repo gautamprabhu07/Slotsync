@@ -68,3 +68,22 @@ Demo logins: manager@slotsync.test, asha@slotsync.test, rohan@slotsync.test (pas
 Reschedule errors: 400 INVALID_SLOT; 409 RESCHEDULE_NOT_ALLOWED, STALE_STATUS, SLOT_UNAVAILABLE, VEHICLE_CONFLICT. Any failure leaves the original booking unchanged.
 Alternatives are suggestions only: booking and rescheduling revalidate under the lock.
 Heatmap = reserved bay occupancy, not market demand: non-cancelled minutes overlapping each IST hour / (60 x all bays). `appointments` counts jobs overlapping the hour.
+Sign-in limit: POST /api/auth/login returns 429 RATE_LIMITED with Retry-After (seconds) after 5 attempts per email and address, or 30 failures per address, in 15 minutes.
+Allocation: fewest non-cancelled reserved minutes that IST date among those free for the interval, ties by lowest id. Reschedule uses it for the technician and keeps the bay if free.
+
+## v1.2 (additive; released group by group: A delays, B exports, C waitlist)
+### A. Service delays
+- `endAt` stays the planned reservation. `estimatedCompletionAt: string|null` (new, on every summary and detail) is the revised customer-facing ETA. Reservation and price never change.
+- POST /api/appointments/:id/eta, manager: `{fromEstimatedCompletionAt: string|null, estimatedCompletionAt, reason}` (from = value on screen; reason 1..500) returns AppointmentDetail. Only CHECKED_IN or IN_PROGRESS (409 ETA_NOT_ALLOWED); ETA in the future, after the start, within 72 h of planned end (400 VALIDATION); stale `from` is 409 STALE_STATUS.
+- Detail adds `canUpdateEta: boolean`, `delayRisk: DelayRisk[]|null` (null for customers), and `events[].eta: {fromAt: string|null, toAt}|null` (reason is `events[].remark`).
+- Schedule adds `delayRisks: {appointmentId, reference, estimatedCompletionAt, affected: DelayRisk[]}[]`.
+- `DelayRisk = {appointmentId, reference, startAt, resources: ("bay"|"technician")[], overlapMin}`: a later booking on the same bay or technician starting before the ETA. A warning, not a booking conflict.
+### B. Exports (file downloads: use a plain link, not the JSON client)
+- GET /api/appointments/:id/calendar, owning customer, CONFIRMED only (else 409 EXPORT_NOT_ALLOWED): .ics. api.calendarUrl(id).
+- GET /api/manager/export?from&to, manager, IST dates, default today-6..today, max 62 days: CSV. api.exportUrl({from,to}).
+### C. Waitlist (customer only; an opportunity is not a reservation or a priority)
+- GET /api/waitlist: `WaitlistEntry[]`, ordered by date, fromMin, createdAt.
+- POST /api/waitlist `{vehicleId, serviceId, date, fromMin, toMin}` (IST minutes, 15-min grid, 540..1080, window at least the service duration; date today..+60): 201 WaitlistEntry. 409 WAITLIST_DUPLICATE (one WAITING entry per vehicle, service, date) or WAITLIST_LIMIT (10 waiting).
+- POST /api/waitlist/:id/withdraw: WaitlistEntry. POST /api/waitlist/:id/claim `{startAt}`: 201 AppointmentDetail, entry becomes CONVERTED. 409 WAITLIST_CLOSED, SLOT_UNAVAILABLE, VEHICLE_CONFLICT; 400 INVALID_SLOT. A failed claim leaves the entry WAITING.
+- `WaitlistEntry = {id, vehicle, service, date, fromMin, toMin, status: "WAITING"|"WITHDRAWN"|"CONVERTED"|"EXPIRED", appointmentId: string|null, createdAt, opportunities: {startAt, endAt}[]}` (up to 3, earliest first; only while WAITING).
+- api.waitlist(), api.joinWaitlist(b), api.withdrawWaitlist(id), api.claimWaitlist(id, {startAt}).

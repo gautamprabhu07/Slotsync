@@ -45,11 +45,11 @@ In PowerShell set `$env:TEST_DATABASE_URL` first, then run `npm test`.
 
 | Check | Result |
 |---|---|
-| `npm test` | 43 of 43 pass |
+| `npm test` | 53 of 53 pass |
 | Two simultaneous requests for the last bay, 5 rounds | one 201 and one 409 every round |
 | Ten simultaneous requests for one slot | 3 booked, 7 rejected |
 | Booking against deactivation, 12 rounds | both outcomes seen, never both succeeding |
-| `node scripts/smoke.mjs <url>` on production | 28 of 28 checks pass |
+| `node scripts/smoke.mjs <url>` on production | 33 of 33 checks pass |
 | `scripts/prod-concurrency.cjs` on production (temporary fixtures, removed after) | 3 races: one 201 and one 409 each; burst of 10 booked 3 |
 | `node scripts/check-db.cjs` on Neon | constraints present, overlap rejected, lock serialises |
 
@@ -58,7 +58,7 @@ In PowerShell set `$env:TEST_DATABASE_URL` first, then run `npm test`.
 - Intervals are half-open `[start, end)`, so back-to-back jobs are allowed.
 - Booking, cancellation and resource changes run under one PostgreSQL transaction advisory lock.
 - GiST exclusion constraints independently forbid overlapping bay, technician or vehicle rows (cancelled rows excluded).
-- The server decides duration, price and allocation (least-loaded free technician and bay that day).
+- The server decides duration, price and allocation. Among active technicians free for the whole interval it picks the one with the fewest non-cancelled reserved minutes on that IST date, ties by lowest id; bays follow the same rule. This is read inside the scheduling lock. Rescheduling applies the same technician rule, not counting the moved booking, and keeps the bay when it is still free.
 - Lifecycle: Confirmed → Checked in → In progress → Ready for pickup → Completed. Confirmed → Cancelled.
 - Customers cancel with at least two hours' notice; managers must give a reason.
 
@@ -75,6 +75,18 @@ In PowerShell set `$env:TEST_DATABASE_URL` first, then run `npm test`.
 ## Security
 Server-side role and ownership checks; another customer's record returns 404. Passwords hashed with bcrypt. Session tokens stored only as SHA-256 hashes in an HttpOnly, SameSite=Lax cookie (Secure in production). Mutations require JSON and a matching origin. Inputs validated with zod.
 
+### Sign-in rate limiting
+Counters live in PostgreSQL, so all server instances share them. Each attempt is counted by one atomic upsert before the password is checked.
+
+| Key (stored as SHA-256) | Limit per 15-minute window | On successful sign-in |
+|---|---|---|
+| email + client address | 5 attempts | cleared |
+| client address, all emails | 30 failed attempts | that attempt is not counted |
+
+Over a limit the API returns 429 `RATE_LIMITED` with `Retry-After` in seconds. Unknown and real emails behave the same. Expired rows are deleted on the next sign-in attempt. There is no email-only lock, so nobody can lock a demo account from elsewhere.
+
+Limits: guessing spread over many addresses is not stopped; people behind one shared address share the 30 failures; windows are fixed, so a burst can straddle two; after 5 wrong passwords the right one also waits, from that address. The client address comes from headers Vercel sets; another host must set them from a trusted proxy.
+
 ## Layout
 | Path | Contents |
 |---|---|
@@ -90,7 +102,7 @@ API details: [CONTRACT.md](CONTRACT.md). Verified facts and code pointers: [PROJ
 - No self-registration or password recovery; one service centre; bookings up to 60 days ahead.
 - Service overruns are not modelled.
 - A completed job whose booked end is still in the future blocks deactivating its resources.
-- No login rate limiting; expired sessions are not purged; appointment lists cap at 300.
+- Sign-in limiting is per address (see Security); there is no multi-factor sign-in. Expired sessions are not purged; appointment lists cap at 300.
 - One global scheduling lock: right for one centre, not for many.
 - Screen interactions were verified on local builds; the deployed site was checked through its API and page responses.
 - The heatmap uses the current number of bays for past dates; availability history is not stored.
@@ -98,4 +110,4 @@ API details: [CONTRACT.md](CONTRACT.md). Verified facts and code pointers: [PROJ
 - `npm audit` reports findings in development tooling (Prisma CLI, Vitest).
 
 ## Rollback
-Tags `pre-g4` and `g3-release-8a40ccf` mark earlier releases. The only later migration adds a nullable column, so earlier code runs against the current database.
+Tags `pre-g5`, `pre-g4` and `g3-release-8a40ccf` mark earlier releases. Later migrations only add a nullable column and a new table, so earlier code runs against the current database.
