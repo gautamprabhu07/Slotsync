@@ -1,5 +1,5 @@
 # Project knowledge (verified facts only)
-Source for README, slides and speaker notes. Last verified 11:46 IST, G2.
+Source for README, slides and speaker notes. Last verified 12:12 IST, G3.
 
 ## Code map
 | Concern | Where |
@@ -11,7 +11,11 @@ Source for README, slides and speaker notes. Last verified 11:46 IST, G2.
 | Database sessions (SHA-256 of token stored; httpOnly, SameSite=Lax cookie) | src/lib/auth.ts |
 | API types and zod schemas | src/lib/contract.ts |
 | Schema; exclusion constraints | prisma/schema.prisma; prisma/migrations/0001_init |
-| HTTP and concurrency tests | tests/booking.test.ts |
+| Status compare-and-set, cancel, remarks | src/lib/lifecycle.ts |
+| Resource view and guarded availability toggle | src/lib/resources.ts |
+| KPIs, volume, revenue, utilization | src/lib/analytics.ts, src/lib/metrics.ts |
+| Fictional demo appointments (additive, idempotent) | prisma/seed-demo.ts |
+| HTTP and concurrency tests | tests/booking.test.ts, tests/operations.test.ts |
 | Safeguard check on any database | scripts/check-db.cjs |
 
 ## Design decisions
@@ -35,9 +39,21 @@ Source for README, slides and speaker notes. Last verified 11:46 IST, G2.
 - `node scripts/smoke.mjs <url>` on production: 12/12 (logins, cookie flags, real booking SS-QWNKTX for 9 Dec, vehicle conflict, manager schedule, 404/403/401).
 - After the frontend merge, local tests: 15/15.
 
+## G3 mechanisms
+- Status change: `updateMany where {id, status: fromStatus}` plus history insert in one transaction; the loser of a race gets 409 STALE_STATUS.
+- Check-in compares IST calendar dates. Customer cancel needs start - now >= 120 min.
+- Cancel and availability toggle take the same advisory lock as booking. Cancelled rows are excluded from capacity and constraints.
+- Revenue = booked price of non-cancelled appointments scheduled in the period. Volume = their count per IST day. Utilization = reserved minutes / (540 x days).
+
+## G3 evidence
+- `npx vitest run`: 30/30, including the exact two-hour boundary, capacity release, all legal and illegal transitions, early check-in, simultaneous status updates, analytics against known rows, and a read from a freshly started server.
+- Booking against deactivation, 12 rounds: only 201/409 or 409/200, both seen; never both succeeding.
+- Production (7e88eb7): smoke 19/19. Demo seed: 38 appointments added to Neon, none overwritten.
+
 ## Limitations
-- Not built yet: status changes, cancellation, remarks, resource management, analytics. UI covers only login, dashboard, booking and the manager day board.
+- Overruns are not modelled: the booked interval stays as reserved.
+- A completed appointment whose scheduled end is still ahead blocks deactivation (literal reading of the requirement).
 - No login rate limiting. Appointment list capped at 300. Expired sessions are not purged.
 - Concurrent requests were tested locally, not against the deployed app.
-- I have not visually checked the deployed screens; the frontend session reported a local live booking.
+- Deployed screens have not been visually checked by the integration session.
 - `npm audit` reports findings in development tooling (Prisma CLI, Vitest).
