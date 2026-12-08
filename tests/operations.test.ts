@@ -218,7 +218,11 @@ describe("AC19-AC20 resources", () => {
       await reset();
       await db.technician.updateMany({ where: { id: { not: "tech-1" } }, data: { isActive: false } });
       const book = () => asha.post("/api/appointments", { vehicleId: cars[0], serviceId: "oil", startAt: at(5, "10:00").toISOString() });
-      const toggle = () => setTech("tech-1", false);
+      // Every third round gives the booking a head start so both winners are exercised.
+      const toggle = async () => {
+        if (i % 3 === 0) await new Promise((r) => setTimeout(r, 150));
+        return setTech("tech-1", false);
+      };
       const [b, t] = i % 2 ? await Promise.all([toggle(), book()]).then(([t, b]) => [b, t]) : await Promise.all([book(), toggle()]);
       outcomes.push(`${b.status}/${t.status}`);
       expect(["201/409", "409/200"]).toContain(`${b.status}/${t.status}`);
@@ -226,6 +230,7 @@ describe("AC19-AC20 resources", () => {
       expect(tech.isActive).toBe((await db.appointment.count()) === 1);
     }
     console.log("booking/deactivation outcomes:", outcomes.join(" "));
+    expect(new Set(outcomes).size).toBe(2);
   });
 });
 
