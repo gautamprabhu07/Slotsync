@@ -10,3 +10,6 @@ ps2.txt
 .neon
 .env.*
 !.env.example
+
+.vercel
+.env*
