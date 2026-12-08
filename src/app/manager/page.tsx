@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, RefreshCw, X } from "lucide-react";
-import { ErrorNote, Loading, Plate, STATUS_COLOR, StatusTag, useLoad } from "@/components/ui";
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { JobDrawer } from "@/components/job";
+import { ErrorNote, Loading, STATUS_COLOR, StatusTag, useLoad } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { STATUSES, STATUS_LABEL, type AppointmentSummary, type Schedule } from "@/lib/contract";
-import { addDays, formatDate, formatInr, formatTime, istDate, istMinutes, istToUtc } from "@/lib/time";
+import { addDays, formatDate, formatTime, istDate, istMinutes, istToUtc } from "@/lib/time";
 
 const dur = (m: number) => [m >= 60 && `${Math.floor(m / 60)}h`, m % 60 && `${m % 60}m`].filter(Boolean).join(" ") || "0m";
 const minutesOf = (a: AppointmentSummary) => istMinutes(a.endAt) - istMinutes(a.startAt);
@@ -79,36 +80,6 @@ function Board({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; o
   );
 }
 
-function Drawer({ a, onClose }: { a: AppointmentSummary; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal();
-  }, []);
-  const rows = [
-    ["Customer", a.customer.name],
-    ["Vehicle", `${a.vehicle.manufacturer} ${a.vehicle.model}, ${a.vehicle.year}`],
-    ["Date", formatDate(a.startAt)],
-    ["Reserved", `${formatTime(a.startAt)} to ${formatTime(a.endAt)}`],
-    ["Technician", a.technician.name],
-    ["Bay", a.bay.name],
-    ["Estimate", formatInr(a.priceInr)],
-  ];
-  return (
-    <dialog ref={ref} className="drawer" onClose={onClose} aria-labelledby="job-title" onClick={(e) => e.target === ref.current && ref.current.close()}>
-      <div className="on-ink flex items-start justify-between bg-ink p-5 text-panel">
-        <div><p className="text-sm text-panel/70">Job {a.reference}</p><h2 id="job-title" className="font-display text-3xl font-bold uppercase">{a.service.name}</h2></div>
-        <button className="flex size-11 cursor-pointer items-center justify-center" onClick={() => ref.current?.close()} aria-label="Close details"><X aria-hidden /></button>
-      </div>
-      <div className="p-5">
-        <div className="flex items-center justify-between"><Plate value={a.vehicle.registrationNumber} /><StatusTag status={a.status} /></div>
-        <dl className="mt-4 divide-y divide-rule border-y border-rule">
-          {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2.5"><dt className="text-ink-2">{k}</dt><dd className="text-right font-semibold tabular-nums">{v}</dd></div>)}
-        </dl>
-      </div>
-    </dialog>
-  );
-}
-
 export default function ManagerSchedule() {
   const [date, setDate] = useState(() => istDate());
   const [by, setBy] = useState<"bays" | "technicians">("bays");
@@ -144,7 +115,7 @@ export default function ManagerSchedule() {
           <ul aria-label="Status colours" className="flex flex-wrap gap-x-5 gap-y-1">{STATUSES.filter((s) => s !== "CANCELLED").map((s) => <li key={s}><StatusTag status={s} /></li>)}</ul>
         </>
       )}
-      {selected && <Drawer a={selected} onClose={() => setSelected(null)} />}
+      {selected && <JobDrawer job={selected} onClose={() => setSelected(null)} onChanged={reload} />}
     </div>
   );
 }
