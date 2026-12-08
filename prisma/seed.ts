@@ -3,7 +3,7 @@ import { PrismaClient, type Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const db = new PrismaClient();
-export const DEMO_PASSWORD = "SlotSync@123";
+import { DEMO_PASSWORD } from "./demo";
 
 const services = [
   ["general", "General service", "Scheduled maintenance: fluids, filters, brakes and a road test.", 90, 1499],

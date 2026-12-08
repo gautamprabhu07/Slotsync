@@ -1,14 +1,4 @@
-# Status, context and requirements ledger
-T0 11:04 IST (assumed). Slice and first deploy by 11:37, mandatory by 12:14, freeze 12:24, submit 13:04.
-
-Local DB: private cluster `.pgdata`, 127.0.0.1:5433, trust auth; databases slotsync, slotsync_ui, slotsync_test.
-Start it: `& "C:\Program Files\PostgreSQL\17\bin\pg_ctl.exe" -D .pgdata -o "-p 5433 -c listen_addresses=127.0.0.1" -l .pgdata/server.log start`
-
-## Vertical slice
-Seeded login → vehicle → service → real slot → book (auto-allocate) → manager schedule shows it.
-
-## Ledger (BE / UI / Verified: blank = not done)
-| Req | What | BE | UI | V |
+ build passes |undefined AC24 ||undefined AC19 ||undefined API ||undefined API + Neon lock ||undefined API ||undefined API ||undefined API ||undefined API || Req | What | BE | UI | V |
 |---|---|---|---|---|
 | AC01-02 | login, logout, manager portal, protected routes | | | |
 | AC03-04 | add vehicle with validation; 6-service catalogue | | | |
@@ -39,6 +29,10 @@ Existing remote `slotsync` points at github.com/slok/sloth: do not push there.
 
 Neon project `slotsync` (Singapore) migrated and seeded 11:25. Cloud env is in `.env.neon` (ignored). This network has broken IPv6: run cloud DB commands as `node --env-file=.env.neon scripts/neon-ipv4.cjs "<cmd>"`.
 
+## G2 checkpoint (11:37)
+Booking-to-manager slice works at API level; see PROJECT_KNOWLEDGE.md. Tests: `npm run build` then `npm test` (local DB running).
+Not started: frontend session commits, deployment (awaiting authorization).
+
 ## Next tasks
-**Integration (main):** API routes and src/lib/scheduling (auth, vehicles, services, availability, booking, schedule first), sample appointments in seed, concurrency and rule tests, then lifecycle, resources, analytics, deploy.
+**Integration (main):** status, cancel, remarks, resources, analytics APIs; sample appointments for charts; deploy.
 **Frontend (ui/frontend, port 3001):** tokens and shell; /login; /book; /manager schedule board; /dashboard; /vehicles; /appointments/[id]; manager appointments, resources, analytics. Build against src/lib/contract.ts; run `git merge main` to pick up the APIs.
