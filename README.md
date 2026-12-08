@@ -27,6 +27,7 @@ Needs Node 20+ and PostgreSQL 15+ with permission to create the `btree_gist` ext
 ```bash
 npm install
 cp .env.example .env        # set DATABASE_URL and DIRECT_URL
+npx prisma generate         # again, now that .env exists (the seeds need it)
 npm run db:migrate
 npm run db:seed             # accounts, services, bays, technicians
 npm run db:seed-demo        # optional fictional appointments around today
@@ -50,7 +51,7 @@ In PowerShell set `$env:TEST_DATABASE_URL` first, then run `npm test`.
 | Ten simultaneous requests for one slot | 3 booked, 7 rejected |
 | Booking against deactivation, 12 rounds | both outcomes seen, never both succeeding |
 | `node scripts/smoke.mjs <url>` on production | 53 of 53 checks pass |
-| `scripts/prod-concurrency.cjs` on production (temporary fixtures, removed after) | 3 races: one 201 and one 409 each; burst of 10 booked 3 |
+| `scripts/prod-concurrency.cjs` on an earlier production release, `b33b860` (temporary fixtures, removed after) | 3 races: one 201 and one 409 each; burst of 10 booked 3 |
 | `node scripts/check-db.cjs` on Neon | constraints present, overlap rejected, lock serialises |
 
 ## Scheduling rules
@@ -112,11 +113,15 @@ API details: [CONTRACT.md](CONTRACT.md). Verified facts and code pointers: [PROJ
 - Sign-in limiting is per address (see Security); there is no multi-factor sign-in. Expired sessions are not purged; appointment lists cap at 300.
 - One global scheduling lock: right for one centre, not for many.
 - The waitlist is checked when the customer opens it; no one is told when a slot frees up.
+- An entry whose window has passed still blocks rejoining that vehicle, service and date until the next day.
 - Booking normally through the booking screen does not close a matching waitlist entry.
 - Screen interactions were verified on local builds; the deployed site was checked through its API and page responses.
 - The heatmap uses the current number of bays for past dates; availability history is not stored.
 - Alternatives search a 10-day window only.
 - `npm audit` reports findings in development tooling (Prisma CLI, Vitest).
+
+## Release report
+Acceptance ledger, evidence, demo scenarios and rollback: [FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md).
 
 ## Rollback
 Tags `g5-release-e85e8cf`, `pre-g5`, `pre-g4` and `g3-release-8a40ccf` mark earlier releases. Later migrations only add nullable columns and new tables, so earlier code runs against the current database.
