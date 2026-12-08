@@ -32,7 +32,7 @@ function Board({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; o
       <div className="min-w-[56rem]">
         <div className="flex border-b border-ink bg-ink text-panel">
           <div data-labels className="sticky left-0 z-20 w-28 shrink-0 bg-ink px-3 py-1.5 text-sm font-semibold sm:w-40">{by === "bays" ? "Bay" : "Technician"}</div>
-          <div className="relative h-8 flex-1">
+          <div className="relative h-12 flex-1">
             {nowMin !== null && nowMin >= s.openMin && nowMin <= s.closeMin && (
               <span className="absolute bottom-0 z-10 -translate-x-1/2 bg-lime px-1 text-xs font-bold leading-4 text-ink" style={{ left: pct(nowMin) }}>Now</span>
             )}
