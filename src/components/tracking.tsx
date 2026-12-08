@@ -47,7 +47,7 @@ export function Tracking({ id }: { id: string }) {
           <p className="mt-1 flex flex-wrap items-center gap-2 font-semibold">{a.service.name} <Plate value={a.vehicle.registrationNumber} /> <StatusTag status={a.status} /> {isDelayed(a) && <DelayedTag />}</p>
         </div>
         <p className="sm:text-right">
-          <span className="block text-sm text-ink-2">{formatDate(a.startAt)} · {a.estimatedCompletionAt ? "revised ready time" : "estimated ready"}</span>
+          <span className="block text-sm text-ink-2">{formatDate(a.startAt)} · {terminal ? (a.estimatedCompletionAt ? "last ready estimate" : "planned finish") : a.estimatedCompletionAt ? "revised ready time" : "estimated ready"}</span>
           <span className="font-display text-4xl font-bold tabular-nums">{readyText(readyAt(a), a.startAt)}</span>
           {a.estimatedCompletionAt && <span className="block text-sm tabular-nums text-ink-2">Originally planned {formatTime(a.endAt)}</span>}
         </p>
