@@ -30,7 +30,7 @@ export function Shell({ user, nav, wide, children }: {
     window.location.assign("/login");
   }
   const signOutButton = (
-    <button onClick={signOut} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-panel/80 hover:text-panel">
+    <button onClick={signOut} className="-mx-2 flex min-h-11 cursor-pointer items-center gap-2 rounded-[3px] px-2 text-sm font-semibold text-panel/80 hover:bg-cancelled hover:text-white focus-visible:bg-cancelled focus-visible:text-white lg:mt-2 lg:w-[calc(100%+1rem)]">
       <LogOut size={16} aria-hidden /> Sign out
     </button>
   );
