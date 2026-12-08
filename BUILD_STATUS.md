@@ -52,5 +52,7 @@ Delays, ICS and CSV exports, waitlist, feedback: done, screens merged and deploy
 ## Release audit (14:08 IST)
 Release a11fa79 audited: see FINAL_RELEASE_REPORT.md. No code changes; README setup step fixed.
 
+Production test data cleaned at 14:52 IST.
+
 ## Next tasks
-Owner: confirm test-data cleanup; check signed-in screens on production; open the DOCX; attach PPTX and DOCX; submit.
+Owner: check signed-in screens on production; open the DOCX; attach PPTX and DOCX; submit.

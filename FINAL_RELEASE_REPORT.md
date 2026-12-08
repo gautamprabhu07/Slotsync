@@ -87,7 +87,7 @@ No application code changed.
 - `npm audit` reports findings in development tooling.
 
 ## Production test data
-**Not yet cleaned: deletion awaits the owner's confirmation.** Verified by dry run: 21 appointments (78 history rows, 3 ratings) and 8 waitlist entries, all Asha Menon, all created by `scripts/smoke.mjs`.
+**Cleaned at 14:52 IST, with the owner's authorisation.** Deleted in one transaction: 21 appointments (78 history rows, 3 ratings) and 8 waitlist entries, all Asha Menon, all created by `scripts/smoke.mjs`. A backup is kept privately outside the repository.
 
 | Evidence | References |
 |---|---|
@@ -96,7 +96,9 @@ No application code changed.
 | Linked to the smoke waitlist entries (cancelled) | SS-5S88FB, EACWB6, 4837K2, A62NZG |
 | Logged by the first smoke run (confirmed, 9 Dec) | SS-QWNKTX |
 
-Kept: 38 seeded appointments and SS-QEJC9V (origin not proven). Effect on the last-7-days figures: 4 fewer completed, ₹1,996 less booked value (now 25 completed, ₹36,569). No rate-limit rows need removing: they expire within 15 minutes and successful sign-ins are not counted.
+Kept, with counts unchanged: 38 seeded appointments, SS-QEJC9V (origin not proven), users, vehicles, services, bays and technicians.
+
+After cleanup: health 200 with 6 services; 39 appointments; last 7 days (2 to 8 Dec) 27 booked, 21 completed, 3 cancelled, ₹34,573, from the application's analytics function run against production; demo records SS-D1206A, D1208C, D1208F and D1210A in their expected states. No ratings remain until one is submitted.
 
 ## Demo scenarios (production)
 Choose the name under "Demonstration accounts", then "Sign in". These change live data; run once.
