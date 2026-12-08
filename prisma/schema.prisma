@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  CUSTOMER
+  MANAGER
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  ELECTRIC
+  HYBRID
+}
+
+enum Status {
+  CONFIRMED
+  CHECKED_IN
+  IN_PROGRESS
+  READY_FOR_PICKUP
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String             @id @default(cuid())
+  email        String             @unique
+  name         String
+  passwordHash String
+  role         Role
+  sessions     Session[]
+  vehicles     Vehicle[]
+  appointments Appointment[]
+  events       AppointmentEvent[]
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  expiresAt DateTime @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Vehicle {
+  id                 String        @id @default(cuid())
+  ownerId            String
+  manufacturer       String
+  model              String
+  registrationNumber String        @unique
+  year               Int
+  fuelType           FuelType
+  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
+  owner              User          @relation(fields: [ownerId], references: [id])
+  appointments       Appointment[]
+
+  @@index([ownerId])
+}
+
+model Service {
+  id           String        @id
+  name         String        @unique
+  description  String
+  durationMin  Int
+  priceInr     Int
+  appointments Appointment[]
+}
+
+model Bay {
+  id           String        @id
+  name         String        @unique
+  isActive     Boolean       @default(true)
+  appointments Appointment[]
+}
+
+model Technician {
+  id           String        @id
+  name         String        @unique
+  isActive     Boolean       @default(true)
+  appointments Appointment[]
+}
+
+model Appointment {
+  id           String             @id @default(cuid())
+  reference    String             @unique
+  customerId   String
+  vehicleId    String
+  serviceId    String
+  bayId        String
+  technicianId String
+  startAt      DateTime           @db.Timestamptz(3)
+  endAt        DateTime           @db.Timestamptz(3)
+  durationMin  Int
+  priceInr     Int
+  status       Status             @default(CONFIRMED)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  customer     User               @relation(fields: [customerId], references: [id])
+  vehicle      Vehicle            @relation(fields: [vehicleId], references: [id])
+  service      Service            @relation(fields: [serviceId], references: [id])
+  bay          Bay                @relation(fields: [bayId], references: [id])
+  technician   Technician         @relation(fields: [technicianId], references: [id])
+  events       AppointmentEvent[]
+
+  @@index([startAt])
+  @@index([customerId, startAt])
+}
+
+/// status != null: status change. status == null: manager remark only.
+model AppointmentEvent {
+  id            String      @id @default(cuid())
+  appointmentId String
+  status        Status?
+  remark        String?
+  actorId       String
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  actor         User        @relation(fields: [actorId], references: [id])
+
+  @@index([appointmentId, createdAt])
+}

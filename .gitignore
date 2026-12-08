@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env
+.env.local
+.pgdata/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+ps2.txt
