@@ -99,6 +99,7 @@ export type ErrorCode =
   | "CANCEL_NOT_ALLOWED"
   | "RESOURCE_IN_USE"
   | "RESCHEDULE_NOT_ALLOWED"
+  | "RATE_LIMITED"
   | "INTERNAL";
 export interface ApiError { code: ErrorCode; message: string; fields?: Record<string, string> }
 

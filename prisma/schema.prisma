@@ -50,6 +50,15 @@ model Session {
   @@index([userId])
 }
 
+/// Fixed-window sign-in counters. Keys are SHA-256 hashes; expired rows are purged on use.
+model LoginThrottle {
+  key       String   @id
+  attempts  Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
 model Vehicle {
   id                 String        @id @default(cuid())
   ownerId            String
