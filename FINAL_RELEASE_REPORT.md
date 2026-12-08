@@ -1,7 +1,10 @@
 # SlotSync final release report
 Audit on 8 Dec 2026, 13:56 to 14:08 IST. Feature freeze in force.
 
-## Current release (15:18 IST)
+## Current release (9 Dec, after the deadline)
+Application commit `6dace88c27b89b0a2bb0fe431a0ac221620aeba9` (tag `release-6dace88`), deployment `dpl_2KhP55eNG9ZCUrhSpuwhdMRcn89p`: `fecca53` plus optional Google sign-in for existing accounts, authorised by the owner. Typecheck, build and 83 of 83 tests pass; live health 200 and Google accepts the sign-in redirect. A completed Google sign-in has not yet been verified.
+
+## Post-deadline release: login intro (8 Dec, 15:18 IST)
 Application commit `fecca53c895d248eff176b7d60dcc8812be5dee7` (tag `release-fecca53`), deployment `dpl_YK38XLE47eTf1QDVYi8fkFY7uUnK`. It is `a11fa79` plus a login intro animation (`a4b2908`, four frontend files), authorised by the owner despite the freeze.
 
 Checked on this commit: typecheck, build, 73 of 73 tests, health 200; on the live `/login` the intro starts and clears itself, with no console errors. Not re-run: production smoke test, signed-in screens, acceptance ledger.
