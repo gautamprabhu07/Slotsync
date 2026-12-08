@@ -1,0 +1,141 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, RefreshCw, X } from "lucide-react";
+import { ErrorNote, Loading, Plate, STATUS_COLOR, StatusTag, useLoad } from "@/components/ui";
+import { api } from "@/lib/api-client";
+import { STATUSES, STATUS_LABEL, type AppointmentSummary, type Schedule } from "@/lib/contract";
+import { addDays, formatDate, formatInr, formatTime, istDate, istMinutes, istToUtc } from "@/lib/time";
+
+const dur = (m: number) => [m >= 60 && `${Math.floor(m / 60)}h`, m % 60 && `${m % 60}m`].filter(Boolean).join(" ") || "0m";
+const minutesOf = (a: AppointmentSummary) => istMinutes(a.endAt) - istMinutes(a.startAt);
+
+function Board({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; onSelect: (a: AppointmentSummary) => void }) {
+  const span = s.closeMin - s.openMin;
+  const pct = (min: number) => `${((min - s.openMin) / span) * 100}%`;
+  const width = (min: number) => `${(min / span) * 100}%`;
+  const hours = Array.from({ length: span / 60 }, (_, i) => s.openMin + i * 60);
+  const now = new Date();
+  const nowMin = istDate(now) === s.date ? istMinutes(now) : null;
+
+  return (
+    <div className="overflow-x-auto border border-ink bg-panel">
+      <div className="min-w-[56rem]">
+        <div className="flex border-b border-ink bg-ink text-panel">
+          <div className="sticky left-0 z-20 w-28 shrink-0 bg-ink px-3 py-1.5 text-sm font-semibold sm:w-40">{by === "bays" ? "Bay" : "Technician"}</div>
+          <div className="relative h-8 flex-1">
+            {hours.map((h) => <span key={h} className="absolute top-1 pl-1.5 font-display text-base font-semibold tabular-nums" style={{ left: pct(h) }}>{String(h / 60).padStart(2, "0")}:00</span>)}
+          </div>
+        </div>
+        {s[by].map((r) => {
+          const jobs = s.appointments.filter((a) => (by === "bays" ? a.bay.id : a.technician.id) === r.id).sort((a, b) => a.startAt.localeCompare(b.startAt));
+          const used = jobs.reduce((n, a) => n + minutesOf(a), 0);
+          const gaps: [number, number][] = [];
+          let cursor = s.openMin;
+          for (const a of jobs) {
+            gaps.push([cursor, istMinutes(a.startAt)]);
+            cursor = istMinutes(a.endAt);
+          }
+          gaps.push([cursor, s.closeMin]);
+          return (
+            <div key={r.id} className="flex border-b border-rule last:border-b-0">
+              <div className="sticky left-0 z-20 w-28 shrink-0 border-r border-ink bg-panel px-3 py-2 sm:w-40">
+                <p className="text-sm font-semibold leading-tight">{r.name}</p>
+                <p className="text-xs tabular-nums text-ink-2">{r.isActive ? `${Math.round((used / span) * 100)}% booked` : "Unavailable"}</p>
+              </div>
+              <div className={`relative h-20 flex-1 ${r.isActive ? "" : "bg-rule/50"}`}>
+                {hours.map((h) => <div key={h} aria-hidden className="absolute inset-y-0 border-l border-rule" style={{ left: pct(h) }} />)}
+                {r.isActive && gaps.filter(([a, b]) => b - a >= 45).map(([a, b]) => (
+                  <span key={a} className="absolute inset-y-0 flex items-center justify-center text-xs text-ink-2" style={{ left: pct(a), width: width(b - a) }}>{dur(b - a)} free</span>
+                ))}
+                {jobs.map((a) => (
+                  <button key={a.id} onClick={() => onSelect(a)}
+                    aria-label={`${a.service.name}, ${a.vehicle.registrationNumber}, ${formatTime(a.startAt)} to ${formatTime(a.endAt)}, ${STATUS_LABEL[a.status]}`}
+                    title={`${a.service.name} · ${a.vehicle.registrationNumber} · ${STATUS_LABEL[a.status]}`}
+                    className="absolute inset-y-1 z-10 cursor-pointer overflow-hidden rounded-[2px] px-1.5 text-left text-white hover:brightness-110"
+                    style={{ left: pct(istMinutes(a.startAt)), width: `calc(${width(minutesOf(a))} - 2px)`, background: STATUS_COLOR[a.status] }}>
+                    <span className="block truncate font-display text-base font-bold leading-5 tracking-wide">{a.vehicle.registrationNumber}</span>
+                    <span className="block truncate text-xs leading-4">{a.service.name}</span>
+                    <span className="block truncate text-xs leading-4">{STATUS_LABEL[a.status]}</span>
+                  </button>
+                ))}
+                {nowMin !== null && nowMin >= s.openMin && nowMin <= s.closeMin && (
+                  <div aria-hidden className="pointer-events-none absolute inset-y-0 z-10 w-[3px] bg-lime outline outline-1 outline-ink" style={{ left: pct(nowMin) }} />
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Drawer({ a, onClose }: { a: AppointmentSummary; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+  }, []);
+  const rows = [
+    ["Customer", a.customer.name],
+    ["Vehicle", `${a.vehicle.manufacturer} ${a.vehicle.model}, ${a.vehicle.year}`],
+    ["Date", formatDate(a.startAt)],
+    ["Reserved", `${formatTime(a.startAt)} to ${formatTime(a.endAt)}`],
+    ["Technician", a.technician.name],
+    ["Bay", a.bay.name],
+    ["Estimate", formatInr(a.priceInr)],
+  ];
+  return (
+    <dialog ref={ref} className="drawer" onClose={onClose} aria-labelledby="job-title" onClick={(e) => e.target === ref.current && ref.current.close()}>
+      <div className="on-ink flex items-start justify-between bg-ink p-5 text-panel">
+        <div><p className="text-sm text-panel/70">Job {a.reference}</p><h2 id="job-title" className="font-display text-3xl font-bold uppercase">{a.service.name}</h2></div>
+        <button className="flex size-11 cursor-pointer items-center justify-center" onClick={() => ref.current?.close()} aria-label="Close details"><X aria-hidden /></button>
+      </div>
+      <div className="p-5">
+        <div className="flex items-center justify-between"><Plate value={a.vehicle.registrationNumber} /><StatusTag status={a.status} /></div>
+        <dl className="mt-4 divide-y divide-rule border-y border-rule">
+          {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2.5"><dt className="text-ink-2">{k}</dt><dd className="text-right font-semibold tabular-nums">{v}</dd></div>)}
+        </dl>
+      </div>
+    </dialog>
+  );
+}
+
+export default function ManagerSchedule() {
+  const [date, setDate] = useState(() => istDate());
+  const [by, setBy] = useState<"bays" | "technicians">("bays");
+  const [selected, setSelected] = useState<AppointmentSummary | null>(null);
+  const { data, error, reload } = useLoad(() => api.schedule(date), date);
+  const label = formatDate(istToUtc(date, 720));
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-4xl font-bold uppercase leading-none">{date === istDate() ? "Today’s floor" : "Floor plan"}</h1>
+          <p className="mt-1 text-sm tabular-nums text-ink-2">
+            {label}{data && ` · ${data.appointments.length} jobs · ${dur(data.appointments.reduce((n, a) => n + minutesOf(a), 0))} booked`}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Rows" className="flex">
+            {(["bays", "technicians"] as const).map((k) => (
+              <button key={k} aria-pressed={by === k} onClick={() => setBy(k)} className="min-h-11 cursor-pointer border border-ink bg-panel px-3 text-sm font-semibold capitalize aria-pressed:bg-ink aria-pressed:text-panel">{k}</button>
+            ))}
+          </div>
+          <button className="btn btn-ghost !px-3" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}><ChevronLeft size={18} aria-hidden /></button>
+          <input type="date" aria-label="Schedule date" className="field !w-auto" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <button className="btn btn-ghost !px-3" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}><ChevronRight size={18} aria-hidden /></button>
+          <button className="btn btn-ghost" onClick={reload}><RefreshCw size={16} aria-hidden /> Refresh</button>
+        </div>
+      </div>
+      {error ? <ErrorNote message={error} retry={reload} /> : !data ? <Loading label="Loading schedule" /> : (
+        <>
+          {!data.appointments.length && <p className="border-l-4 border-ink bg-panel px-4 py-2">No jobs booked for this date. Every lane is open.</p>}
+          <Board s={data} by={by} onSelect={setSelected} />
+          <ul aria-label="Status colours" className="flex flex-wrap gap-x-5 gap-y-1">{STATUSES.filter((s) => s !== "CANCELLED").map((s) => <li key={s}><StatusTag status={s} /></li>)}</ul>
+        </>
+      )}
+      {selected && <Drawer a={selected} onClose={() => setSelected(null)} />}
+    </div>
+  );
+}
