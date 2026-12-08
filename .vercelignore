@@ -1,0 +1,7 @@
+.env
+.env.*
+.neon
+.pgdata
+.next
+node_modules
+ps2.txt
