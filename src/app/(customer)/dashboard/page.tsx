@@ -1,24 +1,11 @@
 "use client";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { Rail } from "@/components/rail";
 import { ErrorNote, Loading, Plate, StatusTag, useLoad } from "@/components/ui";
 import { api } from "@/lib/api-client";
-import { LIFECYCLE, STATUS_LABEL, type AppointmentSummary } from "@/lib/contract";
+import type { AppointmentSummary } from "@/lib/contract";
 import { formatDate, formatInr, formatTime } from "@/lib/time";
-
-function Rail({ a }: { a: AppointmentSummary }) {
-  const at = LIFECYCLE.indexOf(a.status as (typeof LIFECYCLE)[number]);
-  return (
-    <ol aria-label="Service progress" className="grid grid-cols-5 gap-1">
-      {LIFECYCLE.map((s, i) => (
-        <li key={s} aria-current={i === at ? "step" : undefined}>
-          <div className={`h-1.5 ${i <= at ? "bg-ink" : "bg-rule"}`} />
-          <span className={`mt-1.5 block text-[11px] leading-tight sm:text-xs ${i === at ? "font-bold" : "text-ink-2"}`}>{STATUS_LABEL[s]}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 function List({ title, items, empty }: { title: string; items: AppointmentSummary[]; empty: string }) {
   return (
@@ -29,7 +16,7 @@ function List({ title, items, empty }: { title: string; items: AppointmentSummar
           {items.map((a) => (
             <li key={a.id} className="grid gap-x-4 gap-y-1 py-3 sm:grid-cols-[11rem_1fr_auto] sm:items-center">
               <span className="tabular-nums"><span className="font-semibold">{formatDate(a.startAt)}</span> <span className="text-ink-2">{formatTime(a.startAt)}</span></span>
-              <span className="flex flex-wrap items-center gap-2">{a.service.name} <Plate value={a.vehicle.registrationNumber} /> <span className="text-sm text-ink-2">{a.reference}</span></span>
+              <span className="flex flex-wrap items-center gap-2">{a.service.name} <Plate value={a.vehicle.registrationNumber} /> <Link href={`/appointments/${a.id}`} className="flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">{a.reference}</Link></span>
               <StatusTag status={a.status} />
             </li>
           ))}
@@ -77,7 +64,8 @@ export default function Dashboard() {
                     <div><dt className="text-sm text-ink-2">Estimate</dt><dd className="font-display text-3xl font-bold tabular-nums">{formatInr(next.priceInr)}</dd></div>
                   </dl>
                 </div>
-                <Rail a={next} />
+                <Rail status={next.status} />
+                <Link href={`/appointments/${next.id}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Track this visit</Link>
               </div>
             ) : <p className="p-4 sm:p-6">Nothing booked. Choose <strong>Book a service</strong> to see open times.</p>}
           </section>

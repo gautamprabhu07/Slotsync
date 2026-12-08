@@ -32,10 +32,10 @@ export function Shell({ user, nav, wide, children }: {
       <header className="on-ink bg-ink text-panel">
         <div className={`mx-auto flex flex-wrap items-center gap-x-8 px-4 sm:px-6 ${width}`}>
           <Link href={nav[0].href} className="flex h-14 items-center"><Wordmark /></Link>
-          <nav aria-label="Main" className="order-last flex w-full gap-1 sm:order-none sm:w-auto">
+          <nav aria-label="Main" className="order-last flex w-full overflow-x-auto sm:order-none sm:w-auto">
             {nav.map((n) => (
               <Link key={n.href} href={n.href} aria-current={path === n.href ? "page" : undefined}
-                className="flex h-11 items-center border-b-[3px] border-transparent px-3 text-sm font-semibold text-panel/70 hover:text-panel aria-[current=page]:border-lime aria-[current=page]:text-panel sm:h-14">
+                className="flex h-11 items-center border-b-[3px] border-transparent px-2 text-sm sm:px-3 font-semibold text-panel/70 hover:text-panel aria-[current=page]:border-lime aria-[current=page]:text-panel sm:h-14">
                 {n.label}
               </Link>
             ))}

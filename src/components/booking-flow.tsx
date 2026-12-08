@@ -6,6 +6,7 @@ import { api, ApiFailure } from "@/lib/api-client";
 import type { AppointmentDetail, Slot } from "@/lib/contract";
 import { addDays, BOOKING_HORIZON_DAYS, formatDate, formatInr, formatTime, istDate, istMinutes, istToUtc } from "@/lib/time";
 import { AddVehicle } from "./add-vehicle";
+import { Facts } from "./job";
 import { ErrorNote, errorText, Loading, Plate, useLoad } from "./ui";
 
 const STEPS = ["Vehicle", "Service", "Time", "Review"];
@@ -13,16 +14,6 @@ const TITLES = ["Which car?", "What does it need?", "When suits you?", "Check an
 const WHY: Record<string, string> = { PAST: "Time has passed", FULL: "Fully booked", VEHICLE_BUSY: "This car already has a visit then" };
 const dayLabel = (d: string) => formatDate(istToUtc(d, 720));
 const choice = "w-full cursor-pointer border border-rule bg-panel text-left hover:border-ink aria-pressed:border-ink aria-pressed:bg-lime/25 aria-pressed:shadow-[inset_4px_0_0_var(--color-ink)]";
-
-function Facts({ rows }: { rows: [string, string][] }) {
-  return (
-    <dl className="divide-y divide-rule border-y border-rule">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex justify-between gap-4 py-3"><dt className="text-ink-2">{k}</dt><dd className="text-right font-semibold tabular-nums">{v}</dd></div>
-      ))}
-    </dl>
-  );
-}
 
 export function BookingFlow({ initialVehicleId }: { initialVehicleId?: string }) {
   const today = istDate();
@@ -93,7 +84,7 @@ export function BookingFlow({ initialVehicleId }: { initialVehicleId?: string })
             ["Assigned", `${booked.technician.name}, ${booked.bay.name}`],
           ]} />
         </div>
-        <div className="p-6"><Link href="/dashboard" className="btn btn-ink w-full">Go to my garage</Link></div>
+        <div className="p-6"><Link href={`/appointments/${booked.id}`} className="btn btn-ink w-full">Track this appointment</Link></div>
       </section>
     );
   }
