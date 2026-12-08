@@ -34,6 +34,13 @@ npm run db:seed-demo        # optional fictional appointments around today
 npm run dev
 ```
 
+## Google sign-in (optional)
+Signs in an **existing** user whose email is a verified Gmail or Google Workspace address; it creates no accounts. The demo `@slotsync.test` accounts cannot use it.
+1. Google Cloud Console, APIs and Services, Credentials: create an OAuth client ID of type "Web application".
+2. Add redirect URIs `http://localhost:3000/api/auth/google/callback` and `https://<your-domain>/api/auth/google/callback`.
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` (and in the host's environment settings).
+4. Make sure a user exists with your Google email.
+
 ## Tests
 Tests run over real HTTP against the production build and a disposable database whose name must end in `_test` (it is truncated).
 
