@@ -87,10 +87,12 @@ export async function getAppointment(user: User, id: string): Promise<Appointmen
   const blocked = cancelBlockedReason(user, a.status, a.startAt);
   return {
     ...toSummary(a),
-    events: a.events.map((e) => ({ id: e.id, status: e.status, remark: e.remark, at: e.createdAt.toISOString(), actor: e.actor })),
+    events: a.events.map((e) => ({ id: e.id, status: e.status, remark: e.remark, at: e.createdAt.toISOString(), actor: e.actor, reschedule: null })),
     canCancel: !blocked,
     cancelBlockedReason: blocked,
     nextStatus: user.role === "MANAGER" ? NEXT_STATUS[a.status] : null,
+    canReschedule: false,
+    rescheduleBlockedReason: "Rescheduling is not available yet.",
   };
 }
 
