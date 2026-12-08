@@ -29,7 +29,11 @@ export const STATUS_LABEL: Record<Status, string> = {
 };
 
 // ---- Request schemas (used by both forms and route handlers) ----
-const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+const isRealDate = (s: string) => {
+  const t = Date.parse(`${s}T00:00:00Z`);
+  return !Number.isNaN(t) && new Date(t).toISOString().startsWith(s);
+};
+const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD").refine(isRealDate, "Not a real date");
 export const loginSchema = z.object({ email: z.email().max(200), password: z.string().min(1).max(200) });
 export const vehicleSchema = z.object({
   manufacturer: z.string().trim().min(2).max(40),

@@ -22,6 +22,8 @@ Mutations require `content-type: application/json` and same origin.
 
 Pages: `/login`, `/dashboard`, `/book`, `/vehicles`, `/appointments/[id]`, `/manager`, `/manager/appointments`, `/manager/resources`, `/manager/analytics`.
 
+List order: newest start first. Search and filters apply to managers only. Impossible dates are rejected.
+
 ## Errors
 - 400 VALIDATION, INVALID_SLOT (past, off-grid, outside hours, beyond 60 days)
 - 401 UNAUTHENTICATED; 403 FORBIDDEN (wrong role)
@@ -53,4 +55,4 @@ POST /api/appointments {"vehicleId":"<id>","serviceId":"brake","startAt":"2026-1
 409 {"error":{"code":"SLOT_UNAVAILABLE","message":"That slot was just taken. Pick another time."}}
 ```
 Seed ids: services general, oil, brake, alignment, inspection, ac; bays bay-1..3; technicians tech-1..4.
-Demo logins: manager@slotsync.test, asha@slotsync.test, rohan@slotsync.test (password in prisma/seed.ts).
+Demo logins: manager@slotsync.test, asha@slotsync.test, rohan@slotsync.test (password in prisma/demo.ts).
