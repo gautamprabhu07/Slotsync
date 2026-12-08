@@ -20,6 +20,7 @@
 body { background: var(--color-paper); color: var(--color-ink); -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { text-wrap: balance; }
 :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+:is(input[type=date], input[type=time]):focus-within { outline: 3px solid var(--color-ink); outline-offset: 2px; }
 .on-ink :focus-visible { outline-color: var(--color-lime); }
 
 @layer components {
