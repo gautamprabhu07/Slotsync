@@ -79,6 +79,10 @@ export const waitlistSchema = z.strictObject({
   toMin: z.number().int().min(540).max(1080).multipleOf(15),
 });
 export const claimSchema = z.strictObject({ startAt: z.iso.datetime({ offset: true }) });
+export const feedbackSchema = z.strictObject({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(500).optional(),
+});
 export const heatmapQuery = z.object({ from: dateStr.optional(), to: dateStr.optional() });
 export const appointmentQuery = z.object({
   q: z.string().trim().max(60).optional(),
@@ -118,6 +122,7 @@ export type ErrorCode =
   | "WAITLIST_DUPLICATE"
   | "WAITLIST_LIMIT"
   | "WAITLIST_CLOSED"
+  | "FEEDBACK_NOT_ALLOWED"
   | "INTERNAL";
 export interface ApiError { code: ErrorCode; message: string; fields?: Record<string, string> }
 
@@ -149,6 +154,8 @@ export interface AppointmentDetail extends AppointmentSummary {
   rescheduleBlockedReason: string | null;
   canUpdateEta: boolean; // manager, while checked in or in progress
   delayRisk: DelayRisk[] | null; // null for customers
+  canGiveFeedback: boolean; // owning customer, completed, none yet
+  feedback: { rating: number; comment: string | null; at: string } | null;
 }
 /** A later booking on the same bay or technician starting before the revised ETA. A warning, not a conflict. */
 export interface DelayRisk {

@@ -101,6 +101,7 @@ export async function getAppointment(user: User, id: string): Promise<Appointmen
     where: { id, ...scope(user) },
     include: {
       ...summaryInclude,
+      feedback: true,
       events: { include: { actor: { select: { name: true, role: true } } }, orderBy: { createdAt: "asc" } },
     },
   });
@@ -115,6 +116,8 @@ export async function getAppointment(user: User, id: string): Promise<Appointmen
     nextStatus: user.role === "MANAGER" ? NEXT_STATUS[a.status] : null,
     canReschedule: !unmovable,
     rescheduleBlockedReason: unmovable,
+    canGiveFeedback: user.role === "CUSTOMER" && a.status === "COMPLETED" && !a.feedback,
+    feedback: a.feedback ? { rating: a.feedback.rating, comment: a.feedback.comment, at: a.feedback.createdAt.toISOString() } : null,
     canUpdateEta: user.role === "MANAGER" && ETA_STATUSES.includes(a.status),
     delayRisk: user.role === "MANAGER" ? await delayRisks(a) : null,
   };
