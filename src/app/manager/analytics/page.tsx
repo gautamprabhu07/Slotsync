@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Heatmap } from "@/components/heatmap";
 import { ErrorNote, Loading, useLoad } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import type { Analytics, Utilization } from "@/lib/contract";
@@ -120,7 +121,10 @@ export default function AnalyticsPage() {
             ))}
           </dl>
           <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <Volume data={data.volume} />
+            <div className="min-w-0 space-y-8">
+              <Volume data={data.volume} />
+              <Heatmap />
+            </div>
             <div className="space-y-8">
             <UtilizationBars title="Bay utilization" list={data.bayUtilization} />
             <UtilizationBars title="Technician utilization" list={data.technicianUtilization} />
