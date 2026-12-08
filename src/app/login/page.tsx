@@ -13,7 +13,6 @@ const DEMOS = [
 ];
 
 const GOOGLE_ERRORS: Record<string, string> = {
-  no_account: "No SlotSync account uses that Google email address.",
   failed: "Google sign-in did not complete. Try again.",
   unavailable: "Google sign-in is not available.",
 };
@@ -71,8 +70,8 @@ export default function LoginPage() {
         {google && (
           <>
             {/* A full navigation to the server, not a client-side route. */}
-            <a href="/api/auth/google" className="btn btn-ghost mt-3 w-full">Sign in with Google</a>
-            <p className="mt-1 text-sm text-ink-2">For accounts already registered with that email.</p>
+            <a href="/api/auth/google" className="btn btn-ghost mt-3 w-full">Continue with Google</a>
+            <p className="mt-1 text-sm text-ink-2">New here? This creates a customer account from your Google name and email.</p>
           </>
         )}
         <h3 className="mt-8 text-sm font-semibold">Demonstration accounts</h3>

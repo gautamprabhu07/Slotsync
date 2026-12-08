@@ -1,7 +1,9 @@
 /**
  * "Sign in with Google" (OpenID Connect authorization code flow with PKCE). Server only.
- * Google proves who someone is; it never creates accounts or changes roles.
+ * Google proves who someone is. A first-time address gets a CUSTOMER account; existing roles never change.
  */
+import type { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
 import { createHash, randomBytes } from "node:crypto";
 
 export const OAUTH_COOKIE = "ss_oauth";
@@ -28,7 +30,7 @@ export function startFlow(clientId: string, redirect: string) {
     client_id: clientId,
     redirect_uri: redirect,
     response_type: "code",
-    scope: "openid email",
+    scope: "openid email profile",
     state,
     nonce,
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
@@ -39,18 +41,34 @@ export function startFlow(clientId: string, redirect: string) {
 }
 
 /**
- * The email to match against an existing account, or null.
+ * The identity to sign in or register, or null.
  * Google is authoritative only for Gmail and Workspace (`hd`) addresses; other verified addresses may have
  * changed owner since Google checked them, so they are refused.
  */
-export function trustedEmail(claims: Record<string, unknown>, clientId: string, nonce: string, now = Date.now()) {
+export function trustedProfile(claims: Record<string, unknown>, clientId: string, nonce: string, now = Date.now()) {
   const { iss, aud, exp, email, email_verified, hd } = claims;
   if (iss !== "https://accounts.google.com" && iss !== "accounts.google.com") return null;
   if (aud !== clientId || claims.nonce !== nonce) return null;
   if (typeof exp !== "number" || exp * 1000 <= now) return null;
   if (typeof email !== "string" || email_verified !== true) return null;
   const address = email.toLowerCase();
-  return address.endsWith("@gmail.com") || typeof hd === "string" ? address : null;
+  if (!address.endsWith("@gmail.com") && typeof hd !== "string") return null;
+  const name = typeof claims.name === "string" ? claims.name.trim().slice(0, 80) : "";
+  return { email: address, name: name || address.split("@")[0] };
+}
+
+/**
+ * The account for a trusted identity, creating a customer the first time. An existing account is returned
+ * untouched. The new password hash is of a discarded random value, so the account has no usable password.
+ */
+export async function findOrCreateCustomer(db: PrismaClient, profile: { email: string; name: string }) {
+  const where = { email: profile.email };
+  const existing = await db.user.findUnique({ where });
+  if (existing) return existing;
+  const passwordHash = await bcrypt.hash(randomBytes(32).toString("base64url"), 10);
+  // skipDuplicates: two simultaneous first sign-ins create one account.
+  await db.user.createMany({ data: [{ ...profile, passwordHash, role: "CUSTOMER" }], skipDuplicates: true });
+  return db.user.findUniqueOrThrow({ where });
 }
 
 /**
@@ -78,5 +96,5 @@ export async function exchangeCode(
   const payload = id_token?.split(".")[1];
   if (!payload) return null;
   const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-  return trustedEmail(claims, config.clientId, input.nonce);
+  return trustedProfile(claims, config.clientId, input.nonce);
 }

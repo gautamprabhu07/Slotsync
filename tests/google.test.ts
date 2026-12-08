@@ -1,6 +1,7 @@
+import { PrismaClient } from "@prisma/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { exchangeCode, trustedEmail } from "@/lib/google";
-import { BASE_URL } from "./env";
+import { exchangeCode, findOrCreateCustomer, trustedProfile } from "@/lib/google";
+import { BASE_URL, TEST_DB_URL } from "./env";
 
 const NOW = Date.UTC(2026, 11, 8);
 const claims = {
@@ -18,8 +19,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("Google ID token claims", () => {
   it("accepts a verified Gmail or Workspace address, lower-cased", () => {
-    expect(trustedEmail(claims, "client", "n1", NOW)).toBe("fictional.person@gmail.com");
-    expect(trustedEmail({ ...claims, email: "a@works.example", hd: "works.example" }, "client", "n1", NOW)).toBe("a@works.example");
+    expect(trustedProfile({ ...claims, name: " Fictional Person " }, "client", "n1", NOW))
+      .toEqual({ email: "fictional.person@gmail.com", name: "Fictional Person" });
+    expect(trustedProfile({ ...claims, email: "a@works.example", hd: "works.example" }, "client", "n1", NOW))
+      .toEqual({ email: "a@works.example", name: "a" });
   });
 
   it.each([
@@ -30,7 +33,7 @@ describe("Google ID token claims", () => {
     ["unverified email", { email_verified: false }],
     ["address Google does not control", { email: "a@elsewhere.example" }],
   ])("refuses %s", (_name, change) => {
-    expect(trustedEmail({ ...claims, ...change }, "client", "n1", NOW)).toBeNull();
+    expect(trustedProfile({ ...claims, ...change }, "client", "n1", NOW)).toBeNull();
   });
 
   it("reads the email from the token response and returns null when Google refuses the code", async () => {
@@ -38,9 +41,27 @@ describe("Google ID token claims", () => {
     const config = { clientId: "client", clientSecret: "secret" };
     const input = { code: "c", verifier: "v", nonce: "n1", redirect: "http://localhost/cb" };
     vi.stubGlobal("fetch", async () => Response.json({ id_token: token }));
-    expect(await exchangeCode(config, input)).toBe("fictional.person@gmail.com");
+    expect(await exchangeCode(config, input)).toMatchObject({ email: "fictional.person@gmail.com" });
     vi.stubGlobal("fetch", async () => new Response("{}", { status: 400 }));
     expect(await exchangeCode(config, input)).toBeNull();
+  });
+});
+
+describe("Google accounts", () => {
+  it("creates one customer for simultaneous first sign-ins and never changes an existing account", async () => {
+    const db = new PrismaClient({ datasourceUrl: TEST_DB_URL });
+    const email = `signup.${Date.now()}@gmail.com`;
+    try {
+      const [a, b] = await Promise.all([1, 2].map(() => findOrCreateCustomer(db, { email, name: "New Person" })));
+      expect(a.id).toBe(b.id);
+      expect(a.role).toBe("CUSTOMER");
+      const manager = await findOrCreateCustomer(db, { email: "manager@slotsync.test", name: "Someone Else" });
+      expect(manager.role).toBe("MANAGER");
+      expect(manager.name).not.toBe("Someone Else");
+    } finally {
+      await db.user.deleteMany({ where: { email } });
+      await db.$disconnect();
+    }
   });
 });
 

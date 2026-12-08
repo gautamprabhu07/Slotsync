@@ -25,9 +25,9 @@ Pages: `/login`, `/dashboard`, `/book`, `/vehicles`, `/appointments/[id]`, `/man
 List order: newest start first. Search and filters apply to managers only. Impossible dates are rejected.
 
 ## Google sign-in (optional; browser navigations, not JSON)
-- GET /api/auth/google: redirects to Google. GET /api/auth/google/callback: issues `ss_session` and redirects to the portal, or to /login?google=failed|no_account|unavailable.
+- GET /api/auth/google: redirects to Google. GET /api/auth/google/callback: issues `ss_session` and redirects to the portal, or to /login?google=failed|unavailable.
 - GET /api/auth/google/status: `{ enabled }`.
-- Existing users only, matched by a Google-authoritative verified email (Gmail or Workspace). No accounts are created and roles never change.
+- Needs a Google-authoritative verified email (Gmail or Workspace). A new address becomes a CUSTOMER account; an existing account keeps its role.
 
 ## Errors
 - 400 VALIDATION, INVALID_SLOT (past, off-grid, outside hours, beyond 60 days)

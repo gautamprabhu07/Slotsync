@@ -35,11 +35,11 @@ npm run dev
 ```
 
 ## Google sign-in (optional)
-Signs in an **existing** user whose email is a verified Gmail or Google Workspace address; it creates no accounts. The demo `@slotsync.test` accounts cannot use it.
+For verified Gmail or Google Workspace addresses. A first sign-in **creates a customer account** (Google name and email, no password); an existing account keeps its role. While the Google app is in "Testing", only its listed test users can get in. The demo `@slotsync.test` accounts cannot use it.
 1. Google Cloud Console, APIs and Services, Credentials: create an OAuth client ID of type "Web application".
 2. Add redirect URIs `http://localhost:3000/api/auth/google/callback` and `https://<your-domain>/api/auth/google/callback`.
 3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` (and in the host's environment settings).
-4. Make sure a user exists with your Google email.
+4. In "Testing", add your address under Audience, Test users.
 
 ## Tests
 Tests run over real HTTP against the production build and a disposable database whose name must end in `_test` (it is truncated).
@@ -114,7 +114,7 @@ Limits: guessing spread over many addresses is not stopped; people behind one sh
 API details: [CONTRACT.md](CONTRACT.md). Verified facts and code pointers: [PROJECT_KNOWLEDGE.md](PROJECT_KNOWLEDGE.md).
 
 ## Known limitations
-- No self-registration or password recovery; one service centre; bookings up to 60 days ahead.
+- Self-registration is through Google only; no password sign-up or recovery; one service centre; bookings up to 60 days ahead.
 - Delays are estimates only: reservations are not moved, and there are no notifications (customer pages refresh to show changes).
 - A completed job whose booked end is still in the future blocks deactivating its resources.
 - Sign-in limiting is per address (see Security); there is no multi-factor sign-in. Expired sessions are not purged; appointment lists cap at 300.
