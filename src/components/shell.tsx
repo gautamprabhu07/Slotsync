@@ -1,18 +1,20 @@
 "use client";
 import Link from "next/link";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { CalendarPlus, CalendarRange, Car, ChartColumn, ClipboardList, LayoutDashboard, LogOut, Wrench } from "lucide-react";
+import { INTRO_KEY } from "@/components/intro";
 import { api } from "@/lib/api-client";
 
 export function Wordmark() {
   return (
     <span className="inline-flex items-center gap-2 font-display text-2xl font-bold uppercase tracking-wide">
-      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
-        <rect x="0" y="2" width="13" height="4" fill="var(--color-lime)" />
-        <rect x="6" y="9" width="16" height="4" fill="var(--color-lime)" />
-        <rect x="2" y="16" width="9" height="4" fill="var(--color-lime)" />
+      <svg width="22" height="22" viewBox="0 0 22 22" overflow="visible" aria-hidden>
+        <rect className="wm-stroke" x="0" y="2" width="13" height="4" fill="var(--color-lime)" />
+        <rect className="wm-stroke" x="6" y="9" width="16" height="4" fill="var(--color-lime)" />
+        <rect className="wm-stroke" x="2" y="16" width="9" height="4" fill="var(--color-lime)" />
       </svg>
-      SlotSync
+      <span className="wm-text"><span className="block">SlotSync</span></span>
     </span>
   );
 }
@@ -24,6 +26,8 @@ export function Shell({ user, nav, wide, children }: {
   user: { name: string; role: string }; nav: NavItem[]; wide?: boolean; children: React.ReactNode;
 }) {
   const path = usePathname();
+  // A tab that has been signed in skips the login intro, including after sign out.
+  useEffect(() => { try { sessionStorage.setItem(INTRO_KEY, "1"); } catch {} }, []);
   const portal = user.role === "MANAGER" ? "Service centre" : "Customer";
   async function signOut() {
     await api.logout().catch(() => null);

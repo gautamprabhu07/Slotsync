@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Intro } from "@/components/intro";
 import { Wordmark } from "@/components/shell";
 import { ErrorNote, errorText } from "@/components/ui";
 import { api } from "@/lib/api-client";
@@ -31,18 +32,18 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+    <main suppressHydrationWarning className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
       <section className="on-ink flex flex-col justify-between gap-8 bg-ink px-6 py-8 text-panel sm:px-12 lg:py-12">
-        <Wordmark />
-        <div>
+        <div data-intro-logo suppressHydrationWarning className="self-start"><Wordmark /></div>
+        <div className="intro-rise">
           <h1 className="max-w-lg font-display text-5xl font-bold uppercase leading-[0.95] sm:text-7xl">
             Your bay is <span className="text-lime">booked.</span> Not your whole day.
           </h1>
           <p className="mt-5 max-w-md text-panel/75">Pick a real open slot, see the price and finish time up front, and follow your car until it is ready.</p>
         </div>
-        <p className="hidden text-sm text-panel/60 lg:block">Open daily, 9:00 am to 6:00 pm IST · 3 service bays · 4 technicians</p>
+        <p className="intro-rise hidden text-sm text-panel/60 lg:block">Open daily, 9:00 am to 6:00 pm IST · 3 service bays · 4 technicians</p>
       </section>
-      <section className="mx-auto w-full max-w-md px-6 py-10 lg:self-center">
+      <section className="intro-rise mx-auto w-full max-w-md px-6 py-10 lg:self-center">
         <h2 className="font-display text-3xl font-bold uppercase">Sign in</h2>
         <form onSubmit={submit} className="mt-5 space-y-4">
           <label className="block text-sm font-semibold">Email
@@ -69,6 +70,7 @@ export default function LoginPage() {
           ))}
         </ul>
       </section>
+      <Intro />
     </main>
   );
 }
