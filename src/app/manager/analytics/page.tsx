@@ -119,10 +119,12 @@ export default function AnalyticsPage() {
               </div>
             ))}
           </dl>
-          <Volume data={data.volume} />
-          <div className="grid gap-8 lg:grid-cols-2">
+          <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <Volume data={data.volume} />
+            <div className="space-y-8">
             <UtilizationBars title="Bay utilization" list={data.bayUtilization} />
             <UtilizationBars title="Technician utilization" list={data.technicianUtilization} />
+            </div>
           </div>
         </>
       )}

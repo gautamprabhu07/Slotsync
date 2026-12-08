@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { JobDrawer } from "@/components/job";
-import { ErrorNote, Loading, STATUS_COLOR, StatusTag, useLoad } from "@/components/ui";
+import { ErrorNote, Loading, Plate, STATUS_COLOR, StatusTag, useLoad } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { STATUSES, STATUS_LABEL, type AppointmentSummary, type Schedule } from "@/lib/contract";
 import { addDays, formatDate, formatTime, istDate, istMinutes, istToUtc } from "@/lib/time";
@@ -24,7 +24,7 @@ function Board({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; o
     const el = scroller.current;
     if (!el) return;
     const labels = el.querySelector<HTMLElement>("[data-labels]")?.offsetWidth ?? 0;
-    el.scrollLeft = ((Math.min(focusMin, s.closeMin) - s.openMin - 15) / span) * (el.scrollWidth - labels);
+    el.scrollLeft = ((Math.min(focusMin, s.closeMin) - s.openMin - 60) / span) * (el.scrollWidth - labels);
   }, [s.date]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -55,7 +55,7 @@ function Board({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; o
                 <p className="text-sm font-semibold leading-tight">{r.name}</p>
                 <p className="text-xs tabular-nums text-ink-2">{r.isActive ? `${Math.round((used / span) * 100)}% booked` : "Unavailable"}</p>
               </div>
-              <div className={`relative h-20 flex-1 ${r.isActive ? "" : "bg-rule/50"}`}>
+              <div className={`relative h-20 flex-1 2xl:h-28 ${r.isActive ? "" : "bg-rule/50"}`}>
                 {hours.map((h) => <div key={h} aria-hidden className="absolute inset-y-0 border-l border-rule" style={{ left: pct(h) }} />)}
                 {r.isActive && gaps.filter(([a, b]) => b - a >= 45).map(([a, b]) => (
                   <span key={a} className="absolute inset-y-0 flex items-center justify-center text-xs text-ink-2" style={{ left: pct(a), width: width(b - a) }}><span className="bg-panel px-1">{dur(b - a)} free</span></span>
@@ -79,6 +79,40 @@ function Board({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; o
           );
         })}
       </div>
+    </div>
+  );
+}
+
+const QUEUES: [string, string[]][] = [
+  ["Ready for pickup", ["READY_FOR_PICKUP"]],
+  ["On the floor", ["IN_PROGRESS", "CHECKED_IN"]],
+  ["Still to arrive", ["CONFIRMED"]],
+];
+
+function Queue({ jobs, onSelect }: { jobs: AppointmentSummary[]; onSelect: (a: AppointmentSummary) => void }) {
+  return (
+    <div className="grid gap-6 xl:grid-cols-3">
+      {QUEUES.map(([title, statuses]) => {
+        const list = jobs.filter((a) => statuses.includes(a.status)).sort((a, b) => a.startAt.localeCompare(b.startAt));
+        return (
+          <section key={title}>
+            <h2 className="flex justify-between border-b-2 border-ink pb-1 font-display text-xl font-bold uppercase">{title}<span className="tabular-nums">{list.length}</span></h2>
+            {list.length ? (
+              <ul className="divide-y divide-rule">
+                {list.map((a) => (
+                  <li key={a.id}>
+                    <button onClick={() => onSelect(a)} className="grid min-h-12 w-full cursor-pointer grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-2 text-left text-sm hover:bg-panel">
+                      <span className="font-semibold tabular-nums">{formatTime(a.startAt)}</span>
+                      <span className="truncate">{a.service.name} · {a.bay.name}</span>
+                      <Plate value={a.vehicle.registrationNumber} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="py-3 text-sm text-ink-2">None</p>}
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -116,6 +150,7 @@ export default function ManagerSchedule() {
           {!data.appointments.length && <p className="border-l-4 border-ink bg-panel px-4 py-2">No jobs booked for this date. Every lane is open.</p>}
           <Board s={data} by={by} onSelect={setSelected} />
           <ul aria-label="Status colours" className="flex flex-wrap gap-x-5 gap-y-1">{STATUSES.filter((s) => s !== "CANCELLED").map((s) => <li key={s}><StatusTag status={s} /></li>)}</ul>
+          {data.appointments.length > 0 && <Queue jobs={data.appointments} onSelect={setSelected} />}
         </>
       )}
       {selected && <JobDrawer job={selected} onClose={() => setSelected(null)} onChanged={reload} />}
