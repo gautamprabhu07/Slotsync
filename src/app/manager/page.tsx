@@ -16,12 +16,21 @@ function Board({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; o
   const hours = Array.from({ length: span / 60 }, (_, i) => s.openMin + i * 60);
   const now = new Date();
   const nowMin = istDate(now) === s.date ? istMinutes(now) : null;
+  const scroller = useRef<HTMLDivElement>(null);
+  const focusMin = nowMin ?? Math.min(s.closeMin, ...s.appointments.map((a) => istMinutes(a.startAt)));
+  // On narrow screens, open the board at the current time (or first job) instead of 09:00.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const labels = el.querySelector<HTMLElement>("[data-labels]")?.offsetWidth ?? 0;
+    el.scrollLeft = ((Math.min(focusMin, s.closeMin) - s.openMin - 15) / span) * (el.scrollWidth - labels);
+  }, [s.date]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="overflow-x-auto border border-ink bg-panel">
+    <div ref={scroller} tabIndex={0} role="region" aria-label="Day schedule" className="overflow-x-auto border border-ink bg-panel">
       <div className="min-w-[56rem]">
         <div className="flex border-b border-ink bg-ink text-panel">
-          <div className="sticky left-0 z-20 w-28 shrink-0 bg-ink px-3 py-1.5 text-sm font-semibold sm:w-40">{by === "bays" ? "Bay" : "Technician"}</div>
+          <div data-labels className="sticky left-0 z-20 w-28 shrink-0 bg-ink px-3 py-1.5 text-sm font-semibold sm:w-40">{by === "bays" ? "Bay" : "Technician"}</div>
           <div className="relative h-8 flex-1">
             {hours.map((h) => <span key={h} className="absolute top-1 pl-1.5 font-display text-base font-semibold tabular-nums" style={{ left: pct(h) }}>{String(h / 60).padStart(2, "0")}:00</span>)}
           </div>
@@ -45,7 +54,7 @@ function Board({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; o
               <div className={`relative h-20 flex-1 ${r.isActive ? "" : "bg-rule/50"}`}>
                 {hours.map((h) => <div key={h} aria-hidden className="absolute inset-y-0 border-l border-rule" style={{ left: pct(h) }} />)}
                 {r.isActive && gaps.filter(([a, b]) => b - a >= 45).map(([a, b]) => (
-                  <span key={a} className="absolute inset-y-0 flex items-center justify-center text-xs text-ink-2" style={{ left: pct(a), width: width(b - a) }}>{dur(b - a)} free</span>
+                  <span key={a} className="absolute inset-y-0 flex items-center justify-center text-xs text-ink-2" style={{ left: pct(a), width: width(b - a) }}><span className="bg-panel px-1">{dur(b - a)} free</span></span>
                 ))}
                 {jobs.map((a) => (
                   <button key={a.id} onClick={() => onSelect(a)}
