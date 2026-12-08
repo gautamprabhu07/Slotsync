@@ -103,7 +103,7 @@ export default function AnalyticsPage() {
           <h1 className="font-display text-4xl font-bold uppercase">Analytics</h1>
           <p className="text-sm tabular-nums text-ink-2">{dayLabel(range.from)} to {dayLabel(range.to)}</p>
         </div>
-        <div role="group" aria-label="Date range" className="flex flex-wrap">
+        <div role="group" aria-label="Date range" className="grid w-full grid-cols-2 sm:flex sm:w-auto">
           {PRESETS.map(([label], i) => (
             <button key={label} aria-pressed={preset === i} onClick={() => setPreset(i)} className="min-h-11 cursor-pointer border border-ink bg-panel px-3 text-sm font-semibold aria-pressed:bg-ink aria-pressed:text-panel">{label}</button>
           ))}

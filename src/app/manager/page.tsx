@@ -33,6 +33,9 @@ function Board({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; o
         <div className="flex border-b border-ink bg-ink text-panel">
           <div data-labels className="sticky left-0 z-20 w-28 shrink-0 bg-ink px-3 py-1.5 text-sm font-semibold sm:w-40">{by === "bays" ? "Bay" : "Technician"}</div>
           <div className="relative h-8 flex-1">
+            {nowMin !== null && nowMin >= s.openMin && nowMin <= s.closeMin && (
+              <span className="absolute bottom-0 z-10 -translate-x-1/2 bg-lime px-1 text-xs font-bold leading-4 text-ink" style={{ left: pct(nowMin) }}>Now</span>
+            )}
             {hours.map((h) => <span key={h} className="absolute top-1 pl-1.5 font-display text-base font-semibold tabular-nums" style={{ left: pct(h) }}>{String(h / 60).padStart(2, "0")}:00</span>)}
           </div>
         </div>
@@ -69,7 +72,7 @@ function Board({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; o
                   </button>
                 ))}
                 {nowMin !== null && nowMin >= s.openMin && nowMin <= s.closeMin && (
-                  <div aria-hidden className="pointer-events-none absolute inset-y-0 z-10 w-[3px] bg-lime outline outline-1 outline-ink" style={{ left: pct(nowMin) }} />
+                  <div aria-hidden className="pointer-events-none absolute inset-y-0 w-[3px] bg-lime outline outline-1 outline-ink" style={{ left: pct(nowMin) }} />
                 )}
               </div>
             </div>
