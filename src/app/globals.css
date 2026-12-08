@@ -40,4 +40,20 @@ dialog.drawer[open] { animation: slide .18s ease-out; }
 @keyframes slide { from { transform: translateX(2rem); opacity: 0; } }
 @keyframes step { from { transform: translateY(.4rem); opacity: 0; } }
 .step-in { animation: step .18s ease-out; }
+/* Login intro (components/intro.tsx). 0 to .65s strokes lock, .6 to 1.05s wordmark, hold, 1.35 to 2.05s dock. */
+.intro-veil { display: none; }
+[data-intro] .intro-veil { display: block; position: fixed; inset: 0; z-index: 50; background: var(--color-ink); animation: veil-out .6s cubic-bezier(.4, 0, .2, 1) 1.45s forwards; }
+[data-intro] [data-intro-logo] { position: relative; z-index: 60; animation: dock .7s cubic-bezier(.75, 0, .15, 1) 1.35s backwards; }
+[data-intro] .wm-stroke { transform-box: fill-box; transform-origin: right; animation: speed .5s cubic-bezier(.2, .85, .15, 1) backwards; }
+[data-intro] .wm-stroke:nth-of-type(1) { animation-duration: .52s; animation-delay: .08s; }
+[data-intro] .wm-stroke:nth-of-type(2) { animation-duration: .4s; animation-delay: .24s; }
+[data-intro] .wm-stroke:nth-of-type(3) { animation-duration: .62s; }
+[data-intro] .wm-text { clip-path: inset(0); }
+[data-intro] .wm-text > span { animation: unmask .45s cubic-bezier(.2, .8, .1, 1) .62s backwards; }
+[data-intro] .intro-rise { animation: rise .45s cubic-bezier(.2, .7, .2, 1) 1.8s backwards; }
+@keyframes veil-out { to { opacity: 0; visibility: hidden; } }
+@keyframes dock { from { transform: translate(var(--dx), var(--dy)) scale(var(--s)); } }
+@keyframes speed { from { transform: translateX(var(--far)) scaleX(5); opacity: 0; } 20% { opacity: 1; } }
+@keyframes unmask { from { transform: translateX(-102%); } }
+@keyframes rise { from { transform: translateY(.75rem); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
