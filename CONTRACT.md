@@ -68,3 +68,5 @@ Demo logins: manager@slotsync.test, asha@slotsync.test, rohan@slotsync.test (pas
 Reschedule errors: 400 INVALID_SLOT; 409 RESCHEDULE_NOT_ALLOWED, STALE_STATUS, SLOT_UNAVAILABLE, VEHICLE_CONFLICT. Any failure leaves the original booking unchanged.
 Alternatives are suggestions only: booking and rescheduling revalidate under the lock.
 Heatmap = reserved bay occupancy, not market demand: non-cancelled minutes overlapping each IST hour / (60 x all bays). `appointments` counts jobs overlapping the hour.
+Sign-in limit: POST /api/auth/login returns 429 RATE_LIMITED with Retry-After (seconds) after 5 attempts per email and address, or 30 failures per address, in 15 minutes.
+Allocation: fewest non-cancelled reserved minutes that IST date among those free for the interval, ties by lowest id. Reschedule uses it for the technician and keeps the bay if free.

@@ -55,7 +55,7 @@ Source for README, slides and speaker notes. Last verified 12:36 IST, G4.
 ## G4 architecture and trade-offs
 | Feature | Code | Trade-off |
 |---|---|---|
-| Reschedule (POST /api/appointments/:id/reschedule) | src/lib/reschedule.ts | Reuses the global lock; keeps the same bay and technician when free. `fromStartAt` makes a second concurrent move fail instead of overwriting. |
+| Reschedule (POST /api/appointments/:id/reschedule) | src/lib/reschedule.ts | Reuses the global lock; keeps the same bay when free; technician chosen by the workload rule. `fromStartAt` makes a second concurrent move fail instead of overwriting. |
 | Alternatives (GET /api/availability/alternatives) | getAlternatives in src/lib/booking.ts | One window read, computed in memory; nearest-first ranking, not an optimiser. |
 | Heatmap (GET /api/manager/heatmap) | src/lib/heatmap.ts | Computed on request; capacity uses all bays because availability history is not stored. |
 
@@ -69,9 +69,16 @@ Source for README, slides and speaker notes. Last verified 12:36 IST, G4.
 - Production (afc4b95): smoke 28/28.
 - Frontend session, local build at 1440 and 390px: conflict to alternatives to rebooking; reschedule with current time disabled, conflict keeping the original, move and audit line; heatmap week switching and cell details. No app console errors. The forced conflicts were VEHICLE_CONFLICT; an all-bays-full conflict was not forced in the UI (it is covered by API tests). Screenshots: ../mock2-ui/screenshots/g4/.
 
+## G5 hardening
+- Login throttle: src/lib/rate-limit.ts, table LoginThrottle (migration 0003), called by src/app/api/auth/login/route.ts. Keys, thresholds and limits: README "Sign-in rate limiting".
+- Allocation: pickResource in src/lib/scheduling.ts already balanced booking; the only change is that rescheduling no longer prefers the current technician.
+- `npx vitest run`: 53/53 (tests/hardening.test.ts: 12 parallel guesses give 5x401 and 7x429; expiry; reset on success; 30 per address with at most 31 rows; unequal loads, ties, inactive and busy technicians, two simultaneous bookings, reschedule).
+- Production (24bdf3f code): smoke 33/33, including the expected technician computed from the live schedule, and 401 x5 then 429 with Retry-After 899.
+- Calendar export was not built (time budget).
+
 ## Limitations
 - Overruns are not modelled: the booked interval stays as reserved.
 - A completed appointment whose scheduled end is still ahead blocks deactivation (literal reading of the requirement).
-- No login rate limiting. Appointment list capped at 300. Expired sessions are not purged.
+- Login limiting is per address, with no multi-factor sign-in. Appointment list capped at 300. Expired sessions are not purged.
 - Screens were verified on a local build, not on the deployed site.
 - `npm audit` reports findings in development tooling (Prisma CLI, Vitest).
