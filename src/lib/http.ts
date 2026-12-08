@@ -9,6 +9,7 @@ export class HttpError extends Error {
     public code: ErrorCode,
     message: string,
     public fields?: Record<string, string>,
+    public headers?: Record<string, string>,
   ) {
     super(message);
   }
@@ -24,7 +25,8 @@ export function route<C = unknown>(handler: (req: Request, ctx: C) => Promise<Re
       return await handler(req, ctx);
     } catch (e) {
       if (e instanceof HttpError) {
-        return Response.json({ error: { code: e.code, message: e.message, fields: e.fields } }, { status: e.status });
+        const error = { code: e.code, message: e.message, fields: e.fields };
+        return Response.json({ error }, { status: e.status, headers: e.headers });
       }
       console.error(e);
       return Response.json({ error: { code: "INTERNAL", message: "Something went wrong. Please try again." } }, { status: 500 });

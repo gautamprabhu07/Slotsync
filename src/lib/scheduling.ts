@@ -25,7 +25,11 @@ export function slotProblem(start: Date, durationMin: number, now = new Date()):
   return null;
 }
 
-/** Free resource with the fewest reserved minutes that day; ties break by id. */
+/**
+ * Workload-aware allocation: among resources free for the whole interval, the one with the fewest
+ * non-cancelled reserved minutes on that IST date; ties go to the lowest id. `ids` holds active resources
+ * only and `day` that date's live reservations, both read under the schedule lock.
+ */
 export function pickResource(ids: string[], key: "bayId" | "technicianId", day: Busy[], start: Date, end: Date) {
   const load = (id: string) =>
     day.filter((a) => a[key] === id).reduce((m, a) => m + (a.endAt.getTime() - a.startAt.getTime()), 0);

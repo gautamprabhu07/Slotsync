@@ -31,12 +31,12 @@ export async function rescheduleAppointment(user: User, id: string, input: { fro
       const day = await loadWindow(tx, istDate(start), istDate(start), a.id);
       if (day.busy.some((b) => b.vehicleId === a.vehicleId && overlaps(b, start, end))) throw vehicleBusy();
 
-      // Keep the same bay and technician when they can still take the job.
-      const choose = (ids: string[], key: "bayId" | "technicianId") =>
-        pickResource(ids.includes(a[key]) ? [a[key]] : [], key, day.busy, start, end) ??
-        pickResource(ids, key, day.busy, start, end);
-      const bayId = choose(day.bayIds, "bayId");
-      const technicianId = choose(day.techIds, "technicianId");
+      // Technician: same workload rule as booking (this appointment's own minutes are already excluded).
+      // Bay: stay put when it can still take the job, so the vehicle does not move needlessly.
+      const bayId =
+        pickResource(day.bayIds.includes(a.bayId) ? [a.bayId] : [], "bayId", day.busy, start, end) ??
+        pickResource(day.bayIds, "bayId", day.busy, start, end);
+      const technicianId = pickResource(day.techIds, "technicianId", day.busy, start, end);
       if (!bayId || !technicianId) throw slotTaken();
 
       const { count } = await tx.appointment.updateMany({
