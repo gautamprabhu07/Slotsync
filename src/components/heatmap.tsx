@@ -10,7 +10,7 @@ const STEPS = [
   { label: "0%", max: 0, bg: "#fffdf8", fg: "#4a524d" },
   { label: "1–25%", max: 25, bg: "#e9f2cf", fg: "#111513" },
   { label: "26–50%", max: 50, bg: "#c9de8c", fg: "#111513" },
-  { label: "51–75%", max: 75, bg: "#6b8a26", fg: "#ffffff" },
+  { label: "51–75%", max: 75, bg: "#57721c", fg: "#ffffff" },
   { label: "Over 75%", max: Infinity, bg: "#34470c", fg: "#ffffff" },
 ];
 const step = (pct: number) => STEPS.find((s) => pct <= s.max)!;
