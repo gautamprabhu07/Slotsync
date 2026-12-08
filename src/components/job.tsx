@@ -5,6 +5,7 @@ import { api, ApiFailure } from "@/lib/api-client";
 import { STATUS_LABEL, type AppointmentDetail } from "@/lib/contract";
 import { formatDate, formatInr, formatTime } from "@/lib/time";
 import { EtaForm, readyText, RiskList } from "./delay";
+import { FeedbackView } from "./service-feedback";
 import { ErrorNote, errorText, Loading, Plate, StatusTag, useLoad } from "./ui";
 
 export function Facts({ rows }: { rows: [string, string][] }) {
@@ -121,6 +122,7 @@ function ManagerPanel({ id, onChanged }: { id: string; onChanged: () => void }) 
         {a.status === "CONFIRMED" && !remark && <p className="text-sm text-ink-2">To cancel, enter a reason first.</p>}
         {feedback}
       </div>
+      {a.feedback && <div><h3 className="mb-2 font-display text-xl font-bold uppercase">Customer feedback</h3><FeedbackView feedback={a.feedback} /></div>}
       <div><h3 className="mb-2 font-display text-xl font-bold uppercase">History</h3><Timeline a={a} /></div>
     </div>
   );

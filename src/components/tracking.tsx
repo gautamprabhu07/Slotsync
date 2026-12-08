@@ -9,6 +9,7 @@ import { DelayedTag, isDelayed, readyAt, readyText } from "./delay";
 import { DownloadLink } from "./download";
 import { Facts, jobRows, Timeline, useAction } from "./job";
 import { Rail } from "./rail";
+import { FeedbackForm, FeedbackView } from "./service-feedback";
 import { ErrorNote, Loading, Plate, StatusTag, useLoad, useRefresh } from "./ui";
 
 export function Tracking({ id }: { id: string }) {
@@ -64,6 +65,12 @@ export function Tracking({ id }: { id: string }) {
           {delays.at(-1)?.remark && <p className="mt-1">Reason from the service centre: {delays.at(-1)!.remark}</p>}
           {latest?.remark && latest.id !== delays.at(-1)?.id && <p className="mt-1">Latest update: {latest.remark}</p>}
           <p className="mt-1 text-sm">Plan your pickup around the new time and wait for the status to show Ready for pickup. Your price is unchanged.</p>
+        </section>
+      )}
+      {(a.canGiveFeedback || a.feedback) && (
+        <section aria-labelledby="fb" className="max-w-xl space-y-2">
+          <h2 id="fb" className="font-display text-2xl font-bold uppercase">Your feedback</h2>
+          {a.feedback ? <FeedbackView feedback={a.feedback} /> : <FeedbackForm id={a.id} onSaved={setUpdated} />}
         </section>
       )}
       <div className="grid gap-8 md:grid-cols-2">
