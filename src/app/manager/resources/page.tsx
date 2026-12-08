@@ -47,7 +47,7 @@ export default function Resources() {
             </div>
             <div className="md:text-right">
               <button className="btn btn-ghost" disabled={busy === r.id} onClick={() => toggle(r)}>{r.isActive ? "Mark unavailable" : "Mark available"}</button>
-              {r.isActive && r.futureReservations > 0 && <p className="mt-1 max-w-48 text-xs text-ink-2 md:ml-auto">{r.futureReservations} unfinished bookings. It stays available until they end or are cancelled.</p>}
+              {r.isActive && r.futureReservations > 0 && <p className="mt-1 text-xs tabular-nums text-ink-2">{r.futureReservations} unfinished {r.futureReservations === 1 ? "booking" : "bookings"}</p>}
             </div>
           </li>
         ))}
@@ -63,6 +63,7 @@ export default function Resources() {
           <input type="date" className="field mt-1 block !w-auto font-normal" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
         </label>
       </div>
+      <p className="text-sm text-ink-2">A bay or technician with unfinished bookings cannot be marked unavailable.</p>
       <p role={message.failed ? "alert" : "status"} className={message.text ? `border-l-4 bg-panel px-4 py-3 font-medium ${message.failed ? "border-cancelled" : "border-ready"}` : "sr-only"}>{message.text}</p>
       {error ? <ErrorNote message={error} retry={reload} /> : !data ? <Loading label="Loading resources" /> : <>{group("Service bays", data.bays)}{group("Technicians", data.technicians)}</>}
     </div>

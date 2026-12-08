@@ -15,7 +15,8 @@ export const STATUS_COLOR: Record<Status, string> = {
 export const errorText = (e: unknown) =>
   e instanceof ApiFailure ? e.error.message : "Could not reach SlotSync. Check your connection and try again.";
 
-/** Load data with loading, error and retry. A `key` change reloads; stale responses are ignored. */
+/** Load data with loading, error and retry. A `key` change reloads; stale responses are ignored.
+ *  `reload` keeps the current data on screen so views do not blank and keyboard focus is not lost. */
 export function useLoad<T>(load: () => Promise<T>, key = "") {
   const [state, set] = useState<{ key?: string; data?: T; error?: string }>({});
   const [tick, setTick] = useState(0);
@@ -30,7 +31,7 @@ export function useLoad<T>(load: () => Promise<T>, key = "") {
     );
     return () => { live = false; };
   }, [key, tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const reload = useCallback(() => { set({}); setTick((t) => t + 1); }, []);
+  const reload = useCallback(() => { set((s) => ({ ...s, error: undefined })); setTick((t) => t + 1); }, []);
   const fresh = state.key === key;
   return { data: fresh ? state.data : undefined, error: fresh ? state.error : undefined, reload };
 }
