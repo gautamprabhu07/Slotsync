@@ -10,6 +10,7 @@ import { Alternatives } from "./alternatives";
 import { Facts } from "./job";
 import { SlotPicker } from "./slot-picker";
 import { ErrorNote, errorText, Loading, Plate, useLoad } from "./ui";
+import { JoinWaitlist } from "./waitlist";
 
 const STEPS = ["Vehicle", "Service", "Time", "Review"];
 const TITLES = ["Which car?", "What does it need?", "When suits you?", "Check and confirm"];
@@ -158,6 +159,9 @@ export function BookingFlow({ initialVehicleId }: { initialVehicleId?: string })
                 onDate={(d) => { setDate(d); setSlot(null); setLost(""); }}
                 onSelect={(s) => { setSlot(s); setLost(""); setError(""); }}
                 onUnavailable={(s) => { setSlot(null); setLost(s.startAt); }} />
+              {vehicle && service && availability.data && (
+                <JoinWaitlist key={date} vehicle={vehicle} service={service} date={date} noTimes={!availability.data.slots.some((s) => s.available)} />
+              )}
             </>
           )}
 

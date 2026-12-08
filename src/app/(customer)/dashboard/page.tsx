@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { DelayedTag, isDelayed, readyAt, readyText } from "@/components/delay";
 import { Rail } from "@/components/rail";
+import { Waitlist } from "@/components/waitlist";
 import { ErrorNote, Loading, Plate, StatusTag, useLoad, useRefresh } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import type { AppointmentSummary } from "@/lib/contract";
@@ -111,6 +112,8 @@ export default function Dashboard() {
               <p className="mt-2">{step.body}</p>
             </section>
           </div>
+
+          <Waitlist onBooked={reload} />
 
           <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:gap-6">
             <div className="space-y-8">
