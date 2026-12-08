@@ -58,6 +58,8 @@ export const api = {
   withdrawWaitlist: (id: string) => call<C.WaitlistEntry>(`/api/waitlist/${id}/withdraw`, "POST"),
   claimWaitlist: (id: string, b: z.input<typeof C.claimSchema>) =>
     call<C.AppointmentDetail>(`/api/waitlist/${id}/claim`, "POST", b),
+  addFeedback: (id: string, b: z.input<typeof C.feedbackSchema>) =>
+    call<C.AppointmentDetail>(`/api/appointments/${id}/feedback`, "POST", b),
   resources: (date?: string) => call<C.Resources>(`/api/manager/resources${qs({ date })}`),
   setResource: (kind: "bay" | "technician", id: string, isActive: boolean) =>
     call<null>(`/api/manager/resources/${kind}/${id}`, "PATCH", { isActive }),

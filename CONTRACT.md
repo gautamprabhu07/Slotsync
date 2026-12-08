@@ -87,3 +87,5 @@ Allocation: fewest non-cancelled reserved minutes that IST date among those free
 - POST /api/waitlist/:id/withdraw: WaitlistEntry. POST /api/waitlist/:id/claim `{startAt}`: 201 AppointmentDetail, entry becomes CONVERTED. 409 WAITLIST_CLOSED, SLOT_UNAVAILABLE, VEHICLE_CONFLICT; 400 INVALID_SLOT. A failed claim leaves the entry WAITING.
 - `WaitlistEntry = {id, vehicle, service, date, fromMin, toMin, status: "WAITING"|"WITHDRAWN"|"CONVERTED"|"EXPIRED", appointmentId: string|null, createdAt, opportunities: {startAt, endAt}[]}` (up to 3, earliest first; only while WAITING).
 - api.waitlist(), api.joinWaitlist(b), api.withdrawWaitlist(id), api.claimWaitlist(id, {startAt}).
+### D. Service feedback
+- POST /api/appointments/:id/feedback, owning customer: `{rating: 1..5, comment?}` (comment max 500): 201 AppointmentDetail. Once, COMPLETED only (409 FEEDBACK_NOT_ALLOWED). Detail adds `canGiveFeedback` and `feedback: {rating, comment, at}|null`. api.addFeedback(id, b).
