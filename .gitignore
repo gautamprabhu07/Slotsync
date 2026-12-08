@@ -13,3 +13,4 @@ ps2.txt
 
 .vercel
 .env*
+!.env.example

@@ -1,5 +1,5 @@
 # Project knowledge (verified facts only)
-Source for README, slides and speaker notes. Last verified 11:37 IST, G2.
+Source for README, slides and speaker notes. Last verified 11:46 IST, G2.
 
 ## Code map
 | Concern | Where |
@@ -28,8 +28,16 @@ Source for README, slides and speaker notes. Last verified 11:37 IST, G2.
 - Ten simultaneous requests for one slot: 3 created, 7 rejected.
 - Neon (PostgreSQL 18.7, btree_gist 1.8): constraints present, overlap insert rejected, advisory lock serialises through the pooled connection, no leftover rows.
 
+## Deployment
+- https://slotsync-theta-khaki.vercel.app, Vercel (region sin1) with Neon Singapore; code b08f8cc, deployed by CLI.
+- `vercel-build` runs `prisma migrate deploy` before `next build`. `DATABASE_URL` and `DIRECT_URL` are sensitive production variables.
+- `GET /api/health` returned 200 `{"ok":true,"services":6}`.
+- `node scripts/smoke.mjs <url>` on production: 12/12 (logins, cookie flags, real booking SS-QWNKTX for 9 Dec, vehicle conflict, manager schedule, 404/403/401).
+- After the frontend merge, local tests: 15/15.
+
 ## Limitations
-- Not built yet: status changes, cancellation, remarks, resource management, analytics. No UI merged. Not deployed.
+- Not built yet: status changes, cancellation, remarks, resource management, analytics. UI covers only login, dashboard, booking and the manager day board.
 - No login rate limiting. Appointment list capped at 300. Expired sessions are not purged.
-- Concurrency has not been load-tested on the deployed app.
+- Concurrent requests were tested locally, not against the deployed app.
+- I have not visually checked the deployed screens; the frontend session reported a local live booking.
 - `npm audit` reports findings in development tooling (Prisma CLI, Vitest).
