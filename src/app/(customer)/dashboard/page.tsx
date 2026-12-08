@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Rail } from "@/components/rail";
 import { ErrorNote, Loading, Plate, StatusTag, useLoad } from "@/components/ui";
@@ -8,12 +9,14 @@ import type { AppointmentSummary } from "@/lib/contract";
 import { formatDate, formatInr, formatTime } from "@/lib/time";
 
 function List({ title, items, empty }: { title: string; items: AppointmentSummary[]; empty: string }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, 4);
   return (
     <section>
       <h2 className="font-display text-2xl font-bold uppercase">{title}</h2>
       {items.length ? (
         <ul className="mt-1 divide-y divide-rule border-y border-rule">
-          {items.map((a) => (
+          {shown.map((a) => (
             <li key={a.id} className="grid gap-x-4 gap-y-1 py-3 sm:grid-cols-[10.5rem_1fr_auto] sm:items-center">
               <span className="tabular-nums"><span className="font-semibold">{formatDate(a.startAt)}</span> <span className="text-ink-2">{formatTime(a.startAt)}</span></span>
               <span className="flex flex-wrap items-center gap-2">{a.service.name} <Plate value={a.vehicle.registrationNumber} /> <Link href={`/appointments/${a.id}`} className="flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">{a.reference}</Link></span>
@@ -22,6 +25,9 @@ function List({ title, items, empty }: { title: string; items: AppointmentSummar
           ))}
         </ul>
       ) : <p className="mt-1 border-y border-rule py-3 text-ink-2">{empty}</p>}
+      {items.length > 4 && (
+        <button className="btn btn-ghost mt-2" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${items.length}`}</button>
+      )}
     </section>
   );
 }
@@ -95,7 +101,7 @@ export default function Dashboard() {
                 </div>
               ) : <p className="p-4 sm:p-6">Nothing booked. Choose <strong>Book a service</strong> to see open times.</p>}
             </section>
-            <section aria-labelledby="step" className={`flex flex-col justify-center border p-5 sm:p-6 ${step.attention ? "border-ink bg-lime/35" : "border-rule bg-panel"}`}>
+            <section aria-labelledby="step" className={`order-first xl:order-none flex flex-col justify-center border p-5 sm:p-6 ${step.attention ? "border-ink bg-lime/35" : "border-rule bg-panel"}`}>
               <h2 id="step" className="text-sm font-semibold">{step.attention ? "Needs your attention" : "Your next step"}</h2>
               <p className="mt-2 font-display text-3xl font-bold uppercase leading-tight">{step.title}</p>
               <p className="mt-2">{step.body}</p>

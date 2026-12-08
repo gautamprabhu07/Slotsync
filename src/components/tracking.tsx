@@ -46,6 +46,11 @@ export function Tracking({ id }: { id: string }) {
             <Timeline a={a} />
           </div>
           <div className="space-y-3 border-t border-rule pt-4">
+            <h2 className="font-display text-xl font-bold uppercase">Change the time</h2>
+            {a.canReschedule ? <Link href={`/appointments/${a.id}/reschedule`} className="btn btn-ink">Reschedule</Link>
+              : <p className="text-ink-2">{a.rescheduleBlockedReason ?? "This appointment can no longer be moved."}</p>}
+          </div>
+          <div className="space-y-3 border-t border-rule pt-4">
             <h2 className="font-display text-xl font-bold uppercase">Cancellation</h2>
             {!a.canCancel ? <p className="text-ink-2">{a.cancelBlockedReason ?? "This appointment can no longer be cancelled."}</p>
               : !confirming ? (

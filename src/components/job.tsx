@@ -33,8 +33,9 @@ export function Timeline({ a }: { a: AppointmentDetail }) {
       {a.events.map((e) => (
         <li key={e.id} className="relative pb-4 pl-4 last:pb-0">
           <span aria-hidden className="absolute -left-[5px] top-1.5 size-2 bg-ink" />
-          <p className="font-semibold">{e.status ? STATUS_LABEL[e.status] : "Service remark"}</p>
+          <p className="font-semibold">{e.reschedule ? "Rescheduled" : e.status ? STATUS_LABEL[e.status] : "Service remark"}</p>
           <p className="text-sm tabular-nums text-ink-2">{formatDate(e.at)}, {formatTime(e.at)} · {e.actor.name} ({e.actor.role === "MANAGER" ? "service centre" : "customer"})</p>
+          {e.reschedule && <p className="text-sm tabular-nums">Moved from {formatDate(e.reschedule.fromStartAt)}, {formatTime(e.reschedule.fromStartAt)} to {formatDate(e.reschedule.toStartAt)}, {formatTime(e.reschedule.toStartAt)}</p>}
           {e.remark && <p className="mt-1 border-l-2 border-rule pl-2">{e.remark}</p>}
         </li>
       ))}

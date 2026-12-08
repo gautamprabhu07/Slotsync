@@ -4,26 +4,26 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { api, ApiFailure } from "@/lib/api-client";
 import type { AppointmentDetail, Slot } from "@/lib/contract";
-import { addDays, BOOKING_HORIZON_DAYS, formatDate, formatInr, formatTime, istDate, istMinutes, istToUtc } from "@/lib/time";
+import { formatDate, formatInr, formatTime, istDate } from "@/lib/time";
 import { AddVehicle } from "./add-vehicle";
+import { Alternatives } from "./alternatives";
 import { Facts } from "./job";
+import { SlotPicker } from "./slot-picker";
 import { ErrorNote, errorText, Loading, Plate, useLoad } from "./ui";
 
 const STEPS = ["Vehicle", "Service", "Time", "Review"];
 const TITLES = ["Which car?", "What does it need?", "When suits you?", "Check and confirm"];
-const WHY: Record<string, string> = { PAST: "Time has passed", FULL: "Fully booked", VEHICLE_BUSY: "This car already has a visit then" };
-const dayLabel = (d: string) => formatDate(istToUtc(d, 720));
 const choice = "w-full cursor-pointer border border-rule bg-panel text-left hover:border-ink aria-pressed:border-ink aria-pressed:bg-lime/25 aria-pressed:shadow-[inset_4px_0_0_var(--color-ink)]";
 
 export function BookingFlow({ initialVehicleId }: { initialVehicleId?: string }) {
-  const today = istDate();
   const [step, setStep] = useState(0);
   const [vehicleId, setVehicleId] = useState(initialVehicleId ?? "");
   const [serviceId, setServiceId] = useState("");
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(() => istDate());
   const [slot, setSlot] = useState<Slot | null>(null);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [lost, setLost] = useState("");
   const [error, setError] = useState("");
   const [booked, setBooked] = useState<AppointmentDetail | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -45,7 +45,7 @@ export function BookingFlow({ initialVehicleId }: { initialVehicleId?: string })
     if (moved.current) heading.current?.focus();
   }, [step, booked]);
 
-  const go = (n: number) => { moved.current = true; setError(""); setStep(n); };
+  const go = (n: number) => { moved.current = true; setError(""); setLost(""); setStep(n); };
 
   async function confirm() {
     if (!slot) return;
@@ -57,6 +57,7 @@ export function BookingFlow({ initialVehicleId }: { initialVehicleId?: string })
     } catch (err) {
       setError(errorText(err));
       if (err instanceof ApiFailure && ["SLOT_UNAVAILABLE", "VEHICLE_CONFLICT", "INVALID_SLOT"].includes(err.error.code)) {
+        if (err.error.code !== "INVALID_SLOT") setLost(slot.startAt);
         setSlot(null);
         setStep(2); // availability reloads on re-entry
       }
@@ -89,12 +90,6 @@ export function BookingFlow({ initialVehicleId }: { initialVehicleId?: string })
     );
   }
 
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
-  const slots = availability.data?.slots ?? [];
-  const groups = [
-    ["Morning", slots.filter((s) => istMinutes(s.startAt) < 720)],
-    ["Afternoon", slots.filter((s) => istMinutes(s.startAt) >= 720)],
-  ] as const;
   const ready = [!!vehicle, !!service, !!slot, true][step];
   const ticket: [string, string | undefined, string][] = [
     ["Car", vehicle?.registrationNumber, "hidden lg:block"],
@@ -158,40 +153,11 @@ export function BookingFlow({ initialVehicleId }: { initialVehicleId?: string })
 
           {step === 2 && (
             <>
-              <div className="grid grid-cols-4 gap-1 sm:grid-cols-7">
-                {days.map((d, i) => (
-                  <button key={d} className={`${choice} min-h-14 px-2 text-sm`} aria-pressed={d === date} onClick={() => { setDate(d); setSlot(null); }}>
-                    <span className="block font-semibold">{i === 0 ? "Today" : dayLabel(d).split(/[, ]+/)[0]}</span>
-                    <span className="text-ink-2">{dayLabel(d).replace(/^\w+,?\s*/, "")}</span>
-                  </button>
-                ))}
-              </div>
-              <label className="flex flex-wrap items-center gap-3 text-sm font-semibold">Later date
-                <input type="date" className="field !w-auto font-normal" min={today} max={addDays(today, BOOKING_HORIZON_DAYS)} value={date}
-                  onChange={(e) => { if (e.target.value) { setDate(e.target.value); setSlot(null); } }} />
-              </label>
-              {availability.error ? <ErrorNote message={availability.error} retry={availability.reload} />
-                : !availability.data ? <Loading label="Checking open times" />
-                : !slots.some((s) => s.available) ? <p className="border-y border-rule py-4">No open times on {dayLabel(date)}. Try another date.</p>
-                : (
-                  <>
-                    <p className="text-sm text-ink-2">Struck-through times are unavailable. All times are IST.</p>
-                    {groups.map(([name, list]) => list.length > 0 && (
-                      <fieldset key={name}>
-                        <legend className="mb-2 text-sm font-semibold">{name}</legend>
-                        <div className="grid grid-cols-3 gap-1 sm:grid-cols-4 md:grid-cols-6">
-                          {list.map((s) => (
-                            <button key={s.startAt} disabled={!s.available} aria-pressed={slot?.startAt === s.startAt} onClick={() => setSlot(s)}
-                              title={s.reason && WHY[s.reason]}
-                              className="min-h-11 cursor-pointer border border-rule bg-panel text-sm font-semibold tabular-nums hover:border-ink disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ink-2/60 disabled:line-through aria-pressed:border-ink aria-pressed:bg-lime">
-                              {formatTime(s.startAt)}
-                            </button>
-                          ))}
-                        </div>
-                      </fieldset>
-                    ))}
-                  </>
-                )}
+              {lost && <Alternatives query={{ vehicleId, serviceId, startAt: lost }} onPick={(s) => { setSlot(s); setDate(istDate(s.startAt)); setLost(""); setError(""); }} />}
+              <SlotPicker date={date} availability={availability} selected={slot}
+                onDate={(d) => { setDate(d); setSlot(null); setLost(""); }}
+                onSelect={(s) => { setSlot(s); setLost(""); setError(""); }}
+                onUnavailable={(s) => { setSlot(null); setLost(s.startAt); }} />
             </>
           )}
 
