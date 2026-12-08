@@ -67,6 +67,7 @@ Source for README, slides and speaker notes. Last verified 12:36 IST, G4.
 - Production concurrency before G4 (b33b860): three last-bay races 201/409 SLOT_UNAVAILABLE with 3 rows each; burst of 10 gave 3 created, 7 rejected; 12 fixture appointments and 2 accounts removed.
 - `npx vitest run`: 43/43. New: forced history failure rolls the move back; two-hour boundary; own-reservation exclusion; reschedule against booking, reschedule, cancel and deactivation; exact alternative ranking and tie-break; stale suggestion rejected; heatmap values from known rows.
 - Production (afc4b95): smoke 28/28.
+- Frontend session, local build at 1440 and 390px: conflict to alternatives to rebooking; reschedule with current time disabled, conflict keeping the original, move and audit line; heatmap week switching and cell details. No app console errors. The forced conflicts were VEHICLE_CONFLICT; an all-bays-full conflict was not forced in the UI (it is covered by API tests). Screenshots: ../mock2-ui/screenshots/g4/.
 
 ## Limitations
 - Overruns are not modelled: the booked interval stays as reserved.

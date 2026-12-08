@@ -12,7 +12,7 @@ All mandatory APIs and screens (ui/frontend 8a40ccf) are merged. Production smok
 Redeploy: push, then `vercel deploy --prod --yes`. Demo data: `npm run db:seed-demo` (idempotent, dates relative to today).
 
 ## G4 checkpoint (12:36)
-Deadline extended to 14:04; new features stop at 13:10. Deployed afc4b95: rescheduling, alternative slots, occupancy heatmap. Tests 43/43, production smoke 28/28. Checkpoint tag `pre-g4` = b33b860.
+Deadline extended to 14:04; new features stop at 13:10. Deployed afc4b95: rescheduling, alternative slots, occupancy heatmap. Tests 43/43, production smoke 28/28, screens verified locally by the frontend session. Checkpoint tag `pre-g4` = b33b860.
 
 ## Ledger (V: T = local HTTP test, P = production smoke, U = screen checked by the frontend session locally)
 | Req | What | BE | UI | V |
@@ -32,8 +32,8 @@ Deadline extended to 14:04; new features stop at 13:10. Deployed afc4b95: resche
 | AC24 | production build | done | done | T |
 | AC25 | deployed end-to-end | done | merged | P (API); screens local only |
 | §2.1, §7.1, §8 | dashboard, tracking, manager portal | done | merged | U |
-| §17 | README, limitations (env example, migrations, seed, tests exist) | | | |
-| §15 | PPTX and DOCX | | | |
+| §17 | README, limitations, env example, migrations, seed, tests | done | n/a | in repo |
+| §15 | PPTX (8 slides) and DOCX speaker notes in presentation/ (local, not pushed) | done | n/a | slides rendered; notes not rendered |
 | submission | URL and repo exist; final SHA to match deployment | | | |
 
 ## Assumptions
