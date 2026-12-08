@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Intro } from "@/components/intro";
 import { Wordmark } from "@/components/shell";
 import { ErrorNote, errorText } from "@/components/ui";
@@ -12,11 +12,24 @@ const DEMOS = [
   { email: "manager@slotsync.test", who: "Neha Kulkarni", role: "Service centre manager" },
 ];
 
+const GOOGLE_ERRORS: Record<string, string> = {
+  no_account: "No SlotSync account uses that Google email address.",
+  failed: "Google sign-in did not complete. Try again.",
+  unavailable: "Google sign-in is not available.",
+};
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [google, setGoogle] = useState(false);
+
+  useEffect(() => {
+    api.googleStatus().then((s) => setGoogle(s.enabled)).catch(() => null);
+    const outcome = new URLSearchParams(window.location.search).get("google");
+    if (outcome) setError(GOOGLE_ERRORS[outcome] ?? GOOGLE_ERRORS.failed);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -55,6 +68,13 @@ export default function LoginPage() {
           {error && <ErrorNote message={error} />}
           <button className="btn btn-primary w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
         </form>
+        {google && (
+          <>
+            {/* A full navigation to the server, not a client-side route. */}
+            <a href="/api/auth/google" className="btn btn-ghost mt-3 w-full">Sign in with Google</a>
+            <p className="mt-1 text-sm text-ink-2">For accounts already registered with that email.</p>
+          </>
+        )}
         <h3 className="mt-8 text-sm font-semibold">Demonstration accounts</h3>
         <p className="text-sm text-ink-2">Choose one to fill in the form, then sign in.</p>
         <ul className="mt-2 divide-y divide-rule border-y border-rule">

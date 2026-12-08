@@ -4,7 +4,7 @@ import { TEST_DB_URL, BASE_URL } from "./env";
 
 export default async function setup() {
   if (!new URL(TEST_DB_URL).pathname.endsWith("_test")) throw new Error("Refusing to run: database name must end in _test");
-  const env = { ...process.env, DATABASE_URL: TEST_DB_URL, DIRECT_URL: TEST_DB_URL };
+  const env = { ...process.env, DATABASE_URL: TEST_DB_URL, DIRECT_URL: TEST_DB_URL, GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret" };
   execSync("npx prisma migrate deploy && npx tsx prisma/seed.ts", { env, stdio: "pipe" });
 
   const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", new URL(BASE_URL).port], {

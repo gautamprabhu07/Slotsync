@@ -30,6 +30,7 @@ export const api = {
   login: (b: z.input<typeof C.loginSchema>) => call<C.User>("/api/auth/login", "POST", b),
   logout: () => call<null>("/api/auth/logout", "POST"),
   me: () => call<C.User>("/api/auth/me"),
+  googleStatus: () => call<{ enabled: boolean }>("/api/auth/google/status"),
   services: () => call<C.Service[]>("/api/services"),
   vehicles: () => call<C.Vehicle[]>("/api/vehicles"),
   addVehicle: (b: z.input<typeof C.vehicleSchema>) => call<C.Vehicle>("/api/vehicles", "POST", b),
