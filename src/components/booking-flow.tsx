@@ -108,7 +108,7 @@ export function BookingFlow({ initialVehicleId }: { initialVehicleId?: string })
   const ticket: [string, string | undefined, string][] = [
     ["Car", vehicle?.registrationNumber, "hidden lg:block"],
     ["Service", service?.name, "hidden lg:block"],
-    ["Starts", slot ? `${formatDate(slot.startAt)}, ${formatTime(slot.startAt)}` : undefined, ""],
+    ["Starts", slot ? formatTime(slot.startAt) : undefined, ""],
     ["Ready by", slot ? formatTime(slot.endAt) : service && `+${service.durationMin} min`, ""],
     ["Estimate", service && formatInr(service.priceInr), ""],
   ];
@@ -216,12 +216,12 @@ export function BookingFlow({ initialVehicleId }: { initialVehicleId?: string })
         </div>
       </div>
 
-      <aside aria-label="Job ticket" className="sticky bottom-0 -mx-4 border-t-2 border-ink bg-panel p-4 sm:mx-0 sm:border-2 lg:top-4">
+      <aside aria-label="Job ticket" className="sticky bottom-0 -mx-4 border-t-2 border-ink bg-panel px-4 py-3 sm:mx-0 sm:border-2 lg:top-4 lg:p-4">
         <h2 className="hidden font-display text-xl font-bold uppercase lg:block">Job ticket</h2>
         <dl className="grid grid-cols-3 gap-2 text-sm lg:mt-2 lg:grid-cols-1 lg:divide-y lg:divide-dashed lg:divide-rule">
           {ticket.map(([k, v, c]) => <div key={k} className={`lg:py-2 ${c}`}><dt className="text-ink-2">{k}</dt><dd className="font-semibold tabular-nums">{v ?? "—"}</dd></div>)}
         </dl>
-        <button className="btn btn-primary mt-3 w-full" disabled={!ready || busy} onClick={step === 3 ? confirm : () => go(step + 1)}>
+        <button className="btn btn-primary mt-2 w-full lg:mt-3" disabled={!ready || busy} onClick={step === 3 ? confirm : () => go(step + 1)}>
           {step === 3 ? (busy ? "Confirming…" : "Confirm booking") : `Continue to ${STEPS[step + 1].toLowerCase()}`}
         </button>
       </aside>
