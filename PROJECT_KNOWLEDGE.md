@@ -1,5 +1,5 @@
 # Project knowledge (verified facts only)
-Source for README, slides and speaker notes. Last verified 12:12 IST, G3.
+Source for README, slides and speaker notes. Last verified 12:17 IST, G3.
 
 ## Code map
 | Concern | Where |
@@ -48,12 +48,14 @@ Source for README, slides and speaker notes. Last verified 12:12 IST, G3.
 ## G3 evidence
 - `npx vitest run`: 30/30, including the exact two-hour boundary, capacity release, all legal and illegal transitions, early check-in, simultaneous status updates, analytics against known rows, and a read from a freshly started server.
 - Booking against deactivation, 12 rounds: only 201/409 or 409/200, both seen; never both succeeding.
-- Production (7e88eb7): smoke 19/19. Demo seed: 38 appointments added to Neon, none overwritten.
+- Production (8a40ccf): smoke 19/19. Demo seed: 38 appointments added to Neon, none overwritten.
+
+- Frontend session, headless Edge on a local build: four lifecycle steps, remark, both cancellations, resource toggle and refusal, analytics ranges, search and status filter, booking conflict recovery, keyboard booking and drawer, 390px layouts without page overflow. Screenshots: ../mock2-ui/screenshots/final-*.
 
 ## Limitations
 - Overruns are not modelled: the booked interval stays as reserved.
 - A completed appointment whose scheduled end is still ahead blocks deactivation (literal reading of the requirement).
 - No login rate limiting. Appointment list capped at 300. Expired sessions are not purged.
 - Concurrent requests were tested locally, not against the deployed app.
-- Deployed screens have not been visually checked by the integration session.
+- Screens were verified on a local build, not on the deployed site.
 - `npm audit` reports findings in development tooling (Prisma CLI, Vitest).
