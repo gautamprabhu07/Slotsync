@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { api, ApiFailure } from "@/lib/api-client";
 import { STATUS_LABEL, type AppointmentDetail } from "@/lib/contract";
 import { formatDate, formatInr, formatTime } from "@/lib/time";
+import { EtaForm, readyText, RiskList } from "./delay";
 import { ErrorNote, errorText, Loading, Plate, StatusTag, useLoad } from "./ui";
 
 export function Facts({ rows }: { rows: [string, string][] }) {
@@ -21,7 +22,9 @@ export const jobRows = (a: AppointmentDetail): [string, string][] => [
   ["Service", a.service.name],
   ["Date", formatDate(a.startAt)],
   ["Scheduled", formatTime(a.startAt)],
-  ["Estimated completion", formatTime(a.endAt)],
+  ...((a.estimatedCompletionAt
+    ? [["Planned end", formatTime(a.endAt)], ["Revised ETA", readyText(a.estimatedCompletionAt, a.startAt)]]
+    : [["Estimated completion", formatTime(a.endAt)]]) as [string, string][]),
   ["Estimated cost", formatInr(a.priceInr)],
   ["Technician", a.technician.name],
   ["Bay", a.bay.name],
@@ -33,9 +36,10 @@ export function Timeline({ a }: { a: AppointmentDetail }) {
       {a.events.map((e) => (
         <li key={e.id} className="relative pb-4 pl-4 last:pb-0">
           <span aria-hidden className="absolute -left-[5px] top-1.5 size-2 bg-ink" />
-          <p className="font-semibold">{e.reschedule ? "Rescheduled" : e.status ? STATUS_LABEL[e.status] : "Service remark"}</p>
+          <p className="font-semibold">{e.reschedule ? "Rescheduled" : e.eta ? "Completion time revised" : e.status ? STATUS_LABEL[e.status] : "Service remark"}</p>
           <p className="text-sm tabular-nums text-ink-2">{formatDate(e.at)}, {formatTime(e.at)} · {e.actor.name} ({e.actor.role === "MANAGER" ? "service centre" : "customer"})</p>
           {e.reschedule && <p className="text-sm tabular-nums">Moved from {formatDate(e.reschedule.fromStartAt)}, {formatTime(e.reschedule.fromStartAt)} to {formatDate(e.reschedule.toStartAt)}, {formatTime(e.reschedule.toStartAt)}</p>}
+          {e.eta && <p className="text-sm tabular-nums">Ready time changed from {readyText(e.eta.fromAt ?? a.endAt, a.startAt)} to {readyText(e.eta.toAt, a.startAt)}</p>}
           {e.remark && <p className="mt-1 border-l-2 border-rule pl-2">{e.remark}</p>}
         </li>
       ))}
@@ -90,6 +94,14 @@ function ManagerPanel({ id, onChanged }: { id: string; onChanged: () => void }) 
     <div className="space-y-5 p-5">
       <div className="flex items-center justify-between"><Plate value={a.vehicle.registrationNumber} /><StatusTag status={a.status} /></div>
       <Facts rows={[["Reference", a.reference], ["Customer", a.customer.name], ...jobRows(a)]} />
+      {!!a.delayRisk?.length && (
+        <div role="alert" className="border-l-4 border-progress bg-paper px-3 py-2">
+          <p className="font-semibold">Later bookings at risk</p>
+          <RiskList risks={a.delayRisk} />
+          <p className="mt-1 text-sm text-ink-2">A warning only: nothing has been moved.</p>
+        </div>
+      )}
+      {a.canUpdateEta && <EtaForm key={a.estimatedCompletionAt ?? "planned"} a={a} busy={busy} run={run} />}
       <div className="space-y-3">
         <label className="block text-sm font-semibold">Remark or cancellation reason (the customer can see it)
           <textarea className="field mt-1 py-2 font-normal" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />

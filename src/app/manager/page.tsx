@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { readyText, RiskList } from "@/components/delay";
 import { JobDrawer } from "@/components/job";
 import { ErrorNote, Loading, Plate, STATUS_COLOR, StatusTag, useLoad } from "@/components/ui";
 import { api } from "@/lib/api-client";
@@ -180,6 +181,18 @@ export default function ManagerSchedule() {
       {error ? <ErrorNote message={error} retry={reload} /> : !data ? <Loading label="Loading schedule" /> : (
         <>
           {!data.appointments.length && <p className="border-l-4 border-ink bg-panel px-4 py-2">No jobs booked for this date. Every lane is open.</p>}
+          {data.delayRisks.map((d) => {
+            const job = data.appointments.find((a) => a.id === d.appointmentId);
+            return (
+              <div key={d.appointmentId} className="border-l-4 border-progress bg-panel px-4 py-2">
+                <p className="font-semibold">
+                  Delay risk: {d.reference}{job && ` is now due ${readyText(d.estimatedCompletionAt, job.startAt)}`}
+                  {job && <button className="ml-3 min-h-11 cursor-pointer underline underline-offset-4" onClick={() => setSelected(job)}>Open job</button>}
+                </p>
+                <RiskList risks={d.affected} />
+              </div>
+            );
+          })}
           <Lanes s={data} by={by} onSelect={setSelected} />
           <Board s={data} by={by} onSelect={setSelected} />
           <ul aria-label="Status colours" className="flex flex-wrap gap-x-5 gap-y-1">{STATUSES.filter((s) => s !== "CANCELLED").map((s) => <li key={s}><StatusTag status={s} /></li>)}</ul>
