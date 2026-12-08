@@ -1,3 +1,7 @@
-export default function Home() {
-  return <main className="p-8">SlotSync is being built.</main>;
+import { redirect } from "next/navigation";
+import { getUser } from "@/lib/auth";
+
+export default async function Home() {
+  const user = await getUser();
+  redirect(!user ? "/login" : user.role === "MANAGER" ? "/manager" : "/dashboard");
 }

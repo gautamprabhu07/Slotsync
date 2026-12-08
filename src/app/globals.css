@@ -1,1 +1,42 @@
 @import "tailwindcss";
+
+@theme {
+  --color-ink: #111513;
+  --color-ink-2: #4a524d;
+  --color-paper: #f6f4ee;
+  --color-panel: #fffdf8;
+  --color-rule: #dcd8cc;
+  --color-lime: #c6f24e;
+  --color-confirmed: #2f5fd0;
+  --color-checkedin: #7a4bc2;
+  --color-progress: #9a5800;
+  --color-ready: #1d7f4e;
+  --color-completed: #5d655f;
+  --color-cancelled: #b3372f;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-barlow), "Arial Narrow", sans-serif;
+}
+
+body { background: var(--color-paper); color: var(--color-ink); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+.on-ink :focus-visible { outline-color: var(--color-lime); }
+
+@layer components {
+  .btn { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .5rem; border-radius: 3px; padding: 0 1.125rem; font-weight: 600; font-size: .9375rem; cursor: pointer; }
+  .btn:disabled { cursor: not-allowed; opacity: .45; }
+  .btn-primary { background: var(--color-lime); color: var(--color-ink); border: 1px solid var(--color-ink); }
+  .btn-primary:hover:not(:disabled) { background: #b7e63a; }
+  .btn-ink { background: var(--color-ink); color: var(--color-panel); }
+  .btn-ghost { border: 1px solid var(--color-rule); background: var(--color-panel); }
+  .btn-ghost:hover:not(:disabled) { border-color: var(--color-ink); }
+  .field { min-height: 44px; width: 100%; border: 1px solid #b9b4a5; border-radius: 3px; background: #fff; padding: 0 .75rem; }
+}
+
+dialog.drawer { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(26rem, 100vw); background: var(--color-panel); color: var(--color-ink); }
+dialog.drawer::backdrop { background: rgb(17 21 19 / .45); }
+dialog.drawer[open] { animation: slide .18s ease-out; }
+@keyframes slide { from { transform: translateX(2rem); opacity: 0; } }
+@keyframes step { from { transform: translateY(.4rem); opacity: 0; } }
+.step-in { animation: step .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
