@@ -1,7 +1,7 @@
 /** CONTRACT v1.0: authoritative API types. Owned by the integration session. Client-safe. */
 import { z } from "zod";
 
-export const CONTRACT_VERSION = "1.0";
+export const CONTRACT_VERSION = "1.1";
 export const ROLES = ["CUSTOMER", "MANAGER"] as const;
 export const FUEL_TYPES = ["PETROL", "DIESEL", "ELECTRIC", "HYBRID"] as const;
 export const STATUSES = ["CONFIRMED", "CHECKED_IN", "IN_PROGRESS", "READY_FOR_PICKUP", "COMPLETED", "CANCELLED"] as const;
@@ -50,7 +50,23 @@ export const bookingSchema = z.strictObject({
   serviceId: z.string().min(1),
   startAt: z.iso.datetime({ offset: true }),
 });
-export const availabilityQuery = z.object({ serviceId: z.string().min(1), vehicleId: z.string().min(1), date: dateStr });
+export const availabilityQuery = z.object({
+  serviceId: z.string().min(1),
+  vehicleId: z.string().min(1),
+  date: dateStr,
+  appointmentId: z.string().min(1).optional(), // rescheduling: ignore this appointment's own reservation
+});
+export const alternativesQuery = z.object({
+  serviceId: z.string().min(1),
+  vehicleId: z.string().min(1),
+  startAt: z.iso.datetime({ offset: true }),
+  appointmentId: z.string().min(1).optional(),
+});
+export const rescheduleSchema = z.strictObject({
+  fromStartAt: z.iso.datetime({ offset: true }), // the start the customer was looking at
+  startAt: z.iso.datetime({ offset: true }),
+});
+export const heatmapQuery = z.object({ from: dateStr.optional(), to: dateStr.optional() });
 export const appointmentQuery = z.object({
   q: z.string().trim().max(60).optional(),
   date: dateStr.optional(),
@@ -82,6 +98,7 @@ export type ErrorCode =
   | "STALE_STATUS"
   | "CANCEL_NOT_ALLOWED"
   | "RESOURCE_IN_USE"
+  | "RESCHEDULE_NOT_ALLOWED"
   | "INTERNAL";
 export interface ApiError { code: ErrorCode; message: string; fields?: Record<string, string> }
 
@@ -100,12 +117,15 @@ export interface AppointmentSummary {
 }
 export interface AppointmentEvent {
   id: string; status: Status | null; remark: string | null; at: string; actor: { name: string; role: Role };
+  reschedule: { fromStartAt: string; toStartAt: string } | null;
 }
 export interface AppointmentDetail extends AppointmentSummary {
   events: AppointmentEvent[]; // oldest first
   canCancel: boolean; // for the requesting user
   cancelBlockedReason: string | null;
   nextStatus: Status | null; // always null for customers
+  canReschedule: boolean; // true only for the owning customer
+  rescheduleBlockedReason: string | null;
 }
 export interface Resource extends ResourceRef {
   kind: "bay" | "technician";
@@ -132,3 +152,8 @@ export interface Analytics {
   bayUtilization: Utilization[];
   technicianUtilization: Utilization[];
 }
+
+export interface Alternative { startAt: string; endAt: string; durationMin: number; reason: string }
+export interface Alternatives { requestedStartAt: string; alternatives: Alternative[] } // at most 3, closest first
+export interface HeatmapBucket { startMin: number; reservedMin: number; capacityMin: number; pct: number; appointments: number }
+export interface Heatmap { from: string; to: string; bucketMin: number; bayCount: number; days: { date: string; buckets: HeatmapBucket[] }[] }

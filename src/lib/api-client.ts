@@ -34,6 +34,10 @@ export const api = {
   vehicles: () => call<C.Vehicle[]>("/api/vehicles"),
   addVehicle: (b: z.input<typeof C.vehicleSchema>) => call<C.Vehicle>("/api/vehicles", "POST", b),
   availability: (q: z.input<typeof C.availabilityQuery>) => call<C.Availability>(`/api/availability${qs(q)}`),
+  alternatives: (q: z.input<typeof C.alternativesQuery>) => call<C.Alternatives>(`/api/availability/alternatives${qs(q)}`),
+  reschedule: (id: string, b: z.input<typeof C.rescheduleSchema>) =>
+    call<C.AppointmentDetail>(`/api/appointments/${id}/reschedule`, "POST", b),
+  heatmap: (q: z.input<typeof C.heatmapQuery> = {}) => call<C.Heatmap>(`/api/manager/heatmap${qs(q)}`),
   appointments: (q: z.input<typeof C.appointmentQuery> = {}) =>
     call<C.AppointmentSummary[]>(`/api/appointments${qs(q)}`),
   book: (b: z.input<typeof C.bookingSchema>) => call<C.AppointmentDetail>("/api/appointments", "POST", b),

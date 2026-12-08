@@ -1,4 +1,4 @@
-# Contract v1.0
+# Contract v1.1
 Types, zod request schemas and status tables: `src/lib/contract.ts` (authoritative). Client: `src/lib/api-client.ts`.
 
 Envelope `{data}` or `{error:{code,message,fields?}}`. Instants are ISO UTC; `date` params are IST `YYYY-MM-DD`.
@@ -56,3 +56,15 @@ POST /api/appointments {"vehicleId":"<id>","serviceId":"brake","startAt":"2026-1
 ```
 Seed ids: services general, oil, brake, alignment, inspection, ac; bays bay-1..3; technicians tech-1..4.
 Demo logins: manager@slotsync.test, asha@slotsync.test, rohan@slotsync.test (password in prisma/demo.ts).
+
+## v1.1 additions (all additive)
+| Method, path | Role | Notes |
+|---|---|---|
+| POST /api/appointments/:id/reschedule | owning customer | `{fromStartAt,startAt}`; own CONFIRMED, at least 120 min before the original start; keeps reference, vehicle, service, duration, price |
+| GET /api/availability?...&appointmentId= | customer | ignores that appointment's own reservation |
+| GET /api/availability/alternatives | customer | up to 3 free starts, closest first (ties: earlier), searched from 2 days before to 7 days after the requested date |
+| GET /api/manager/heatmap?from&to | manager | at most 7 days, default today-6..today, hourly buckets |
+
+Reschedule errors: 400 INVALID_SLOT; 409 RESCHEDULE_NOT_ALLOWED, STALE_STATUS, SLOT_UNAVAILABLE, VEHICLE_CONFLICT. Any failure leaves the original booking unchanged.
+Alternatives are suggestions only: booking and rescheduling revalidate under the lock.
+Heatmap = reserved bay occupancy, not market demand: non-cancelled minutes overlapping each IST hour / (60 x all bays). `appointments` counts jobs overlapping the hour.
