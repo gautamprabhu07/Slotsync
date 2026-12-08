@@ -54,5 +54,23 @@ check("other customer gets 404", (await rohan("GET", `/api/appointments/${booked
 check("customer blocked from manager API", (await asha("GET", "/api/manager/schedule")).status === 403);
 check("anonymous blocked", (await anon("GET", "/api/appointments")).status === 401);
 
+// Lifecycle, resources and analytics. Leaves the smoke booking cancelled so it releases capacity.
+const id = booked.data.id;
+const early = await manager("POST", `/api/appointments/${id}/status`, { fromStatus: "CONFIRMED", toStatus: "CHECKED_IN" });
+check("early check-in rejected", early.error?.code === "INVALID_TRANSITION");
+const remark = await manager("POST", `/api/appointments/${id}/remarks`, { remark: "Smoke test remark" });
+check("manager remark saved", remark.status === 201);
+const guard = await manager("PATCH", `/api/manager/resources/bay/${booked.data.bay.id}`, { isActive: false });
+check("deactivation guarded", guard.error?.code === "RESOURCE_IN_USE");
+const cancelled = await asha("POST", `/api/appointments/${id}/cancel`, {});
+check("customer cancel", cancelled.data?.status === "CANCELLED", `${cancelled.data?.events.length} history rows`);
+const after = await manager("GET", `/api/manager/schedule?date=${date}`);
+check("cancelled booking leaves the schedule", !after.data.appointments.some((a) => a.id === id));
+const resources = await manager("GET", "/api/manager/resources");
+check("resources", resources.data?.bays.length === 3 && resources.data.technicians.length === 4);
+const stats = (await manager("GET", "/api/manager/analytics")).data;
+check("analytics from data", stats?.volume.length === 7 && stats.estimatedRevenueInr > 0,
+  stats && `revenue ${stats.estimatedRevenueInr}, today ${stats.todayTotal}, in service ${stats.inService}`);
+
 console.log(failures ? `${failures} FAILED` : "all passed");
 process.exitCode = failures ? 1 : 0;

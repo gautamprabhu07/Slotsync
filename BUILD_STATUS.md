@@ -6,33 +6,32 @@ Start it: `& "C:\Program Files\PostgreSQL\17\bin\pg_ctl.exe" -D .pgdata -o "-p 5
 Tests: `npm run build`, then `npm test` (local DB running).
 Neon project `slotsync` (Singapore) is migrated and seeded; cloud env is in `.env.neon` (ignored). This network has broken IPv6: run cloud DB commands as `node --env-file=.env.neon scripts/neon-ipv4.cjs "<cmd>"`.
 
-## G2 checkpoint (11:46)
-Deployed: https://slotsync-theta-khaki.vercel.app (code b08f8cc). Repo: https://github.com/gautamprabhu07/Slotsync (remote `origin`).
-Frontend merged: login, dashboard, booking, manager day board. Evidence in PROJECT_KNOWLEDGE.md.
-Redeploy: push, then `vercel deploy --prod --yes`.
+## G3 checkpoint (12:12)
+Deployed: https://slotsync-theta-khaki.vercel.app (code 7e88eb7). Repo: https://github.com/gautamprabhu07/Slotsync (remote `origin`).
+All mandatory APIs and screens (ui/frontend 2502d35) are merged. Production smoke 19/19, local tests 30/30.
+Redeploy: push, then `vercel deploy --prod --yes`. Demo data: `npm run db:seed-demo` (idempotent, dates relative to today).
 
-## Ledger (BE / UI / Verified: blank = not done)
+## Ledger (V: T = local HTTP test, P = production smoke, U = screen checked by the frontend session locally)
 | Req | What | BE | UI | V |
 |---|---|---|---|---|
-| AC01-02 | login, logout, manager portal, protected routes | done | merged | API; prod |
-| AC03-04 | add vehicle with validation; 6-service catalogue | done | merged | API |
-| AC05-07 | real slots, booking, reference, ETA, price, allocation, review step | done | merged | API; prod booking |
-| AC08-11 | no overlap, back-to-back, past/off-grid/after-close rejected, vehicle overlap | done | | API |
-| AC12 | actual concurrent requests: exactly one wins | done | | API; Neon lock |
-| AC13-14 | ownership and role enforcement | existing routes | | API |
-| AC15-16 | 2h cancel rule; capacity released | | | |
-| AC17-18 | lifecycle, no skips, history with actor, no check-in before service date | | | |
-| AC19-20 | unavailable resources; deactivation guard | allocation only | | AC19 allocation |
-| AC21 | 3 visualizations from DB | schedule data only | | |
-| AC22-23 | persistence after restart; mobile and desktop | | | |
-| AC24-25 | production build; public deployment | deployed | slice merged | AC24; AC25 slice only |
-| §2.1 | customer dashboard: vehicles, upcoming, active, history, status, ETA, book CTA | data ready | | |
-| §7.1 | tracking page: all listed fields incl. technician, remarks, eligibility | detail API | | |
-| §8 | 8 metrics; search and filters; remarks; resource schedules and current job | search and filters | | |
-| §12 | validation, errors, accessibility, maintainability | | | |
-| §17 | README, .env.example, migrations, seed, tests and results, credentials, limitations | | | |
-| §15 | 6-8 slide PPTX (python-pptx) and DOCX speaker notes with Q&A (python-docx), real screenshots | | | |
-| §13/17 | public URL, GitHub URL, final SHA matching the deployment | | | |
+| AC01-02 | login, logout, manager portal, protected routes | done | merged | T P U |
+| AC03-04 | add vehicle with validation; 6-service catalogue | done | merged | T U |
+| AC05-07 | real slots, booking, reference, ETA, price, allocation | done | merged | T P U |
+| AC08-11 | overlap, back-to-back, invalid times | done | merged | T |
+| AC12 | simultaneous requests | done | n/a | T (local) |
+| AC13-14 | ownership and role enforcement | done | merged | T P |
+| AC15-16 | 2h cancel rule; capacity released | done | merged | T P |
+| AC17-18 | lifecycle and invalid transitions | done | merged | T; screen pending |
+| AC19-20 | unavailable resources; deactivation guard | done | merged | T P; screen pending |
+| AC21 | 3 visualizations from DB | done | merged | T (values); screen pending |
+| AC22 | persistence after restart | done | n/a | T |
+| AC23 | mobile and desktop | n/a | merged | pending |
+| AC24 | production build | done | done | T |
+| AC25 | deployed end-to-end | done | merged | P (API); screen pending |
+| §2.1, §7.1, §8 | dashboard, tracking, manager portal | done | merged | screen pending in part |
+| §17 | README, limitations (env example, migrations, seed, tests exist) | | | |
+| §15 | PPTX and DOCX | | | |
+| submission | URL and repo exist; final SHA to match deployment | | | |
 
 ## Assumptions
 Open all seven days; booking horizon 60 days; one centre; registration and password recovery omitted (optional).
@@ -42,5 +41,4 @@ None. Push and Vercel deployment authorized by the user.
 Existing remote `slotsync` points at github.com/slok/sloth: do not push there.
 
 ## Next tasks
-**Integration (main):** status, cancel, remarks, resources, analytics APIs; sample appointments for charts; redeploy.
-**Frontend (ui/frontend, port 3001):** tokens and shell; /login; /book; /manager schedule board; /dashboard; /vehicles; /appointments/[id]; manager appointments, resources, analytics. Build against src/lib/contract.ts; run `git merge main` to pick up the APIs.
+Screen verification and fixes (freeze 12:24), README, PPTX, DOCX, final redeploy and SHA.
