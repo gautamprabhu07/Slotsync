@@ -170,6 +170,7 @@ export function BookingFlow({ initialVehicleId }: { initialVehicleId?: string })
               ["Estimated price", formatInr(service.priceInr)],
             ]} />
           )}
+          {step === 3 && <p className="text-sm text-ink-2">A technician and bay are assigned automatically when you confirm: the least-loaded pair that is free that day.</p>}
         </div>
       </div>
 

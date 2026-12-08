@@ -27,6 +27,7 @@ export function Heatmap() {
   const cells = (data?.days ?? []).flatMap((d) => d.buckets.map((b) => ({ ...b, date: d.date, key: `${d.date}|${b.startMin}` })));
   const busiest = cells.reduce<(typeof cells)[number] | undefined>((m, c) => (!m || c.pct > m.pct ? c : m), undefined);
   const quietest = cells.reduce<(typeof cells)[number] | undefined>((m, c) => (!m || c.pct < m.pct ? c : m), undefined);
+  const empty = cells.every((c) => c.reservedMin === 0);
   const cell = cells.find((c) => c.key === picked) ?? busiest;
   const describe = (c: (typeof cells)[number]) => `${dayLabel(c.date)}, ${hour(c.startMin)} to ${hour(c.startMin + (data?.bucketMin ?? 60))}`;
 
@@ -45,6 +46,7 @@ export function Heatmap() {
       </div>
       {error ? <div className="mt-3"><ErrorNote message={error} retry={reload} /></div> : !data ? <Loading label="Loading occupancy" /> : !cells.length ? <p className="mt-3 border-y border-rule py-4">No occupancy data for this week.</p> : (
         <>
+          {empty && <p className="mt-3 border-l-4 border-ink bg-panel px-4 py-2 font-medium">No bay time is reserved in this week.</p>}
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[36rem] border-separate border-spacing-[2px] text-sm tabular-nums">
               <thead>
@@ -80,15 +82,15 @@ export function Heatmap() {
           <ul aria-label="Colour legend, percent of bay time reserved" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
             {STEPS.map((s) => <li key={s.label} className="flex items-center gap-1.5"><span aria-hidden className="size-3 border border-rule" style={{ background: s.bg }} />{s.label}</li>)}
           </ul>
-          {cell && (
+          {cell && !empty && (
             <p role="status" className="mt-3 border-l-4 border-ink bg-panel px-4 py-2">
               <strong>{describe(cell)}:</strong> {Math.round(cell.pct)}% occupied · {cell.reservedMin} of {cell.capacityMin} bay-minutes · {cell.appointments} {cell.appointments === 1 ? "appointment" : "appointments"}
             </p>
           )}
-          <div className="mt-2 flex flex-wrap gap-2">
+          {!empty && <div className="mt-2 flex flex-wrap gap-2">
             {busiest && <button className="btn btn-ghost" onClick={() => setPicked(busiest.key)}>Busiest: {describe(busiest)}</button>}
             {quietest && <button className="btn btn-ghost" onClick={() => setPicked(quietest.key)}>Quietest: {describe(quietest)}</button>}
-          </div>
+          </div>}
         </>
       )}
     </section>

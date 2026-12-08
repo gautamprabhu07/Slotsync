@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Wordmark } from "@/components/shell";
 import { ErrorNote, errorText } from "@/components/ui";
-import { api } from "@/lib/api-client";
+import { api, ApiFailure } from "@/lib/api-client";
 
 const DEMO_PASSWORD = "SlotSync@123"; // published demo credential from the seed
 const DEMOS = [
@@ -25,7 +25,7 @@ export default function LoginPage() {
       const user = await api.login({ email, password });
       window.location.assign(user.role === "MANAGER" ? "/manager" : "/dashboard");
     } catch (err) {
-      setError(errorText(err));
+      setError(errorText(err) + (err instanceof ApiFailure && err.status === 429 ? " Wait a moment, then try again." : ""));
       setBusy(false);
     }
   }
