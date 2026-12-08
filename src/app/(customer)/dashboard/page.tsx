@@ -2,8 +2,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { DelayedTag, isDelayed, readyAt, readyText } from "@/components/delay";
 import { Rail } from "@/components/rail";
-import { ErrorNote, Loading, Plate, StatusTag, useLoad } from "@/components/ui";
+import { Waitlist } from "@/components/waitlist";
+import { ErrorNote, Loading, Plate, StatusTag, useLoad, useRefresh } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import type { AppointmentSummary } from "@/lib/contract";
 import { formatDate, formatInr, formatTime } from "@/lib/time";
@@ -39,17 +41,20 @@ function nextStep(a: AppointmentSummary | undefined, now: number) {
   if (!a) return { attention: false, title: "No action needed", body: "Nothing is booked. Reserve a time when your car is due for service." };
   const car = `${a.vehicle.manufacturer} ${a.vehicle.model}`;
   if (a.status === "READY_FOR_PICKUP") return { attention: true, title: "Collect your car", body: `Your ${car} is ready for pickup at the service centre.` };
-  if (a.status === "IN_PROGRESS") return { attention: false, title: "No action needed", body: `Work on your ${car} is under way. Estimated ready at ${formatTime(a.endAt)}.` };
-  if (a.status === "CHECKED_IN") return { attention: false, title: "No action needed", body: `Your ${car} is checked in. Estimated ready at ${formatTime(a.endAt)}.` };
+  if (isDelayed(a)) return { attention: true, title: "Pickup is later", body: `Your ${car} is now expected ${readyText(readyAt(a), a.startAt)}, not ${formatTime(a.endAt)}. Open the visit for the reason.` };
+  if (a.status === "IN_PROGRESS") return { attention: false, title: "No action needed", body: `Work on your ${car} is under way. Estimated ready at ${readyText(readyAt(a), a.startAt)}.` };
+  if (a.status === "CHECKED_IN") return { attention: false, title: "No action needed", body: `Your ${car} is checked in. Estimated ready at ${readyText(readyAt(a), a.startAt)}.` };
   if (Date.parse(a.startAt) <= now) return { attention: true, title: "Check in at the desk", body: `Your ${formatTime(a.startAt)} slot for the ${car} has started.` };
   return { attention: true, title: "Arrive on time", body: `Bring your ${car} on ${formatDate(a.startAt)} at ${formatTime(a.startAt)}.` };
 }
 
 export default function Dashboard() {
-  const { data, error, reload } = useLoad(async () => {
+  const fetchAll = async () => {
     const [appointments, vehicles] = await Promise.all([api.appointments(), api.vehicles()]);
     return { appointments, vehicles, loadedAt: Date.now() };
-  });
+  };
+  const { data, error, reload, replace } = useLoad(fetchAll);
+  useRefresh(fetchAll, replace, !!data); // on return to the tab
 
   const byStart = [...(data?.appointments ?? [])].sort((a, b) => a.startAt.localeCompare(b.startAt));
   const active = byStart.filter((a) => IN_SHOP.includes(a.status)).sort((a, b) => IN_SHOP.indexOf(a.status) - IN_SHOP.indexOf(b.status));
@@ -88,11 +93,11 @@ export default function Dashboard() {
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                       <p className="font-display text-4xl font-bold tabular-nums sm:text-5xl">{formatDate(next.startAt)}, {formatTime(next.startAt)}</p>
-                      <p className="mt-2 flex flex-wrap items-center gap-2 font-semibold">{next.service.name} <Plate value={next.vehicle.registrationNumber} /></p>
+                      <p className="mt-2 flex flex-wrap items-center gap-2 font-semibold">{next.service.name} <Plate value={next.vehicle.registrationNumber} /> {isDelayed(next) && <DelayedTag />}</p>
                       <p className="text-sm text-ink-2">{next.vehicle.manufacturer} {next.vehicle.model} · {next.technician.name}, {next.bay.name}</p>
                     </div>
                     <dl className="flex gap-8 sm:text-right">
-                      <div><dt className="text-sm text-ink-2">Estimated ready</dt><dd className="font-display text-3xl font-bold tabular-nums">{formatTime(next.endAt)}</dd></div>
+                      <div><dt className="text-sm text-ink-2">{next.estimatedCompletionAt ? "Revised ready" : "Estimated ready"}</dt><dd className="font-display text-3xl font-bold tabular-nums">{readyText(readyAt(next), next.startAt)}</dd>{next.estimatedCompletionAt && <dd className="text-sm tabular-nums text-ink-2">was {formatTime(next.endAt)}</dd>}</div>
                       <div><dt className="text-sm text-ink-2">Estimate</dt><dd className="font-display text-3xl font-bold tabular-nums">{formatInr(next.priceInr)}</dd></div>
                     </dl>
                   </div>
@@ -107,6 +112,8 @@ export default function Dashboard() {
               <p className="mt-2">{step.body}</p>
             </section>
           </div>
+
+          <Waitlist onBooked={reload} />
 
           <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:gap-6">
             <div className="space-y-8">

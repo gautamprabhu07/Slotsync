@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { readyText, RiskList } from "@/components/delay";
 import { JobDrawer } from "@/components/job";
 import { ErrorNote, Loading, Plate, STATUS_COLOR, StatusTag, useLoad } from "@/components/ui";
 import { api } from "@/lib/api-client";
@@ -9,6 +10,38 @@ import { addDays, formatDate, formatTime, istDate, istMinutes, istToUtc } from "
 
 const dur = (m: number) => [m >= 60 && `${Math.floor(m / 60)}h`, m % 60 && `${m % 60}m`].filter(Boolean).join(" ") || "0m";
 const minutesOf = (a: AppointmentSummary) => istMinutes(a.endAt) - istMinutes(a.startAt);
+
+function Lanes({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; onSelect: (a: AppointmentSummary) => void }) {
+  return (
+    <div aria-label="Day schedule" role="region" className="space-y-3 md:hidden">
+      {s[by].map((r) => {
+        const jobs = s.appointments.filter((a) => (by === "bays" ? a.bay.id : a.technician.id) === r.id).sort((a, b) => a.startAt.localeCompare(b.startAt));
+        const used = jobs.reduce((n, a) => n + minutesOf(a), 0);
+        return (
+          <section key={r.id} className="border border-ink bg-panel">
+            <h2 className="flex justify-between gap-3 bg-ink px-3 py-1.5 text-sm font-semibold text-panel">
+              {r.name}<span className="tabular-nums text-panel/70">{r.isActive ? `${Math.round((used / (s.closeMin - s.openMin)) * 100)}% booked` : "Unavailable"}</span>
+            </h2>
+            {jobs.length ? (
+              <ul className="divide-y divide-rule">
+                {jobs.map((a) => (
+                  <li key={a.id}>
+                    <button onClick={() => onSelect(a)} className="flex min-h-14 w-full cursor-pointer flex-wrap items-center justify-between gap-x-3 border-l-[6px] px-3 py-2 text-left" style={{ borderColor: STATUS_COLOR[a.status] }}>
+                      <span className="font-semibold tabular-nums">{formatTime(a.startAt)} to {formatTime(a.endAt)}</span>
+                      <Plate value={a.vehicle.registrationNumber} />
+                      <span className="text-sm">{a.service.name}</span>
+                      <StatusTag status={a.status} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="px-3 py-3 text-sm text-ink-2">Nothing booked</p>}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
 
 function Board({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; onSelect: (a: AppointmentSummary) => void }) {
   const span = s.closeMin - s.openMin;
@@ -28,7 +61,7 @@ function Board({ s, by, onSelect }: { s: Schedule; by: "bays" | "technicians"; o
   }, [s.date]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div ref={scroller} tabIndex={0} role="region" aria-label="Day schedule" className="overflow-x-auto border border-ink bg-panel">
+    <div ref={scroller} tabIndex={0} role="region" aria-label="Day schedule" className="overflow-x-auto border border-ink bg-panel max-md:hidden">
       <div className="min-w-[56rem]">
         <div className="flex border-b border-ink bg-ink text-panel">
           <div data-labels className="sticky left-0 z-20 w-28 shrink-0 bg-ink px-3 py-1.5 text-sm font-semibold sm:w-40">{by === "bays" ? "Bay" : "Technician"}</div>
@@ -148,6 +181,19 @@ export default function ManagerSchedule() {
       {error ? <ErrorNote message={error} retry={reload} /> : !data ? <Loading label="Loading schedule" /> : (
         <>
           {!data.appointments.length && <p className="border-l-4 border-ink bg-panel px-4 py-2">No jobs booked for this date. Every lane is open.</p>}
+          {data.delayRisks.map((d) => {
+            const job = data.appointments.find((a) => a.id === d.appointmentId);
+            return (
+              <div key={d.appointmentId} className="border-l-4 border-progress bg-panel px-4 py-2">
+                <p className="font-semibold">
+                  Delay risk: {d.reference}{job && ` is now due ${readyText(d.estimatedCompletionAt, job.startAt)}`}
+                  {job && <button className="ml-3 min-h-11 cursor-pointer underline underline-offset-4" onClick={() => setSelected(job)}>Open job</button>}
+                </p>
+                <RiskList risks={d.affected} />
+              </div>
+            );
+          })}
+          <Lanes s={data} by={by} onSelect={setSelected} />
           <Board s={data} by={by} onSelect={setSelected} />
           <ul aria-label="Status colours" className="flex flex-wrap gap-x-5 gap-y-1">{STATUSES.filter((s) => s !== "CANCELLED").map((s) => <li key={s}><StatusTag status={s} /></li>)}</ul>
           {data.appointments.length > 0 && <Queue jobs={data.appointments} onSelect={setSelected} />}

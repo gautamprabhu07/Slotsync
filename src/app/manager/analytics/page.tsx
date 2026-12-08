@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { DownloadLink } from "@/components/download";
 import { Heatmap } from "@/components/heatmap";
 import { ErrorNote, Loading, useLoad } from "@/components/ui";
 import { api } from "@/lib/api-client";
@@ -109,6 +110,10 @@ export default function AnalyticsPage() {
             <button key={label} aria-pressed={preset === i} onClick={() => setPreset(i)} className="min-h-11 cursor-pointer border border-ink bg-panel px-3 text-sm font-semibold aria-pressed:bg-ink aria-pressed:text-panel">{label}</button>
           ))}
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <DownloadLink key={`${range.from}|${range.to}`} href={api.exportUrl(range)} label="Export CSV" fallbackName={`slotsync-${range.from}-to-${range.to}.csv`} />
+        <p className="text-sm text-ink-2">Appointments from {dayLabel(range.from)} to {dayLabel(range.to)}.</p>
       </div>
       {error ? <ErrorNote message={error} retry={reload} /> : !data || !metrics ? <Loading label="Loading analytics" /> : (
         <>
