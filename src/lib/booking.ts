@@ -162,42 +162,55 @@ export function toBookingError(e: unknown): unknown {
   return e;
 }
 
-/** Returns the new appointment id. Duration, price and resources come only from the server. */
-export async function createAppointment(userId: string, input: { vehicleId: string; serviceId: string; startAt: string }) {
-  const { vehicle, service } = await ownedInputs(userId, input.vehicleId, input.serviceId);
-  const start = new Date(input.startAt);
-  const problem = slotProblem(start, service.durationMin);
-  if (problem) throw new HttpError(400, "INVALID_SLOT", problem);
+/** Allocates and inserts one appointment. The caller must hold the schedule lock. */
+export async function reserve(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  vehicleId: string,
+  service: { id: string; durationMin: number; priceInr: number },
+  start: Date,
+) {
   const end = new Date(start.getTime() + service.durationMin * 60_000);
+  const day = await loadWindow(tx, istDate(start));
+  const r = allocate(day, vehicleId, start, end);
+  if (r === "VEHICLE_BUSY") throw vehicleBusy();
+  if (r === "FULL") throw slotTaken();
+  const created = await tx.appointment.create({
+    data: {
+      reference: newReference(),
+      customerId: userId,
+      vehicleId,
+      serviceId: service.id,
+      ...r,
+      startAt: start,
+      endAt: end,
+      durationMin: service.durationMin,
+      priceInr: service.priceInr,
+      events: { create: { status: "CONFIRMED", actorId: userId } },
+    },
+    select: { id: true },
+  });
+  return created.id;
+}
 
+/** Runs under the schedule lock, retrying the whole transaction on a reference collision. */
+export async function withReferenceRetry<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await withScheduleLock(async (tx) => {
-        const day = await loadWindow(tx, istDate(start));
-        const r = allocate(day, vehicle.id, start, end);
-        if (r === "VEHICLE_BUSY") throw vehicleBusy();
-        if (r === "FULL") throw slotTaken();
-        const created = await tx.appointment.create({
-          data: {
-            reference: newReference(),
-            customerId: userId,
-            vehicleId: vehicle.id,
-            serviceId: service.id,
-            ...r,
-            startAt: start,
-            endAt: end,
-            durationMin: service.durationMin,
-            priceInr: service.priceInr,
-            events: { create: { status: "CONFIRMED", actorId: userId } },
-          },
-          select: { id: true },
-        });
-        return created.id;
-      });
+      return await withScheduleLock(fn);
     } catch (e) {
       const duplicateReference = e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
       if (duplicateReference && attempt < 3) continue;
       throw toBookingError(e);
     }
   }
+}
+
+/** Returns the new appointment id. Duration, price and resources come only from the server. */
+export async function createAppointment(userId: string, input: { vehicleId: string; serviceId: string; startAt: string }) {
+  const { vehicle, service } = await ownedInputs(userId, input.vehicleId, input.serviceId);
+  const start = new Date(input.startAt);
+  const problem = slotProblem(start, service.durationMin);
+  if (problem) throw new HttpError(400, "INVALID_SLOT", problem);
+  return withReferenceRetry((tx) => reserve(tx, userId, vehicle.id, service, start));
 }

@@ -29,6 +29,12 @@ enum Status {
   CANCELLED
 }
 
+enum WaitlistStatus {
+  WAITING
+  WITHDRAWN
+  CONVERTED
+}
+
 model User {
   id           String             @id @default(cuid())
   email        String             @unique
@@ -39,6 +45,7 @@ model User {
   vehicles     Vehicle[]
   appointments Appointment[]
   events       AppointmentEvent[]
+  waitlist     WaitlistEntry[]
 }
 
 model Session {
@@ -60,27 +67,29 @@ model LoginThrottle {
 }
 
 model Vehicle {
-  id                 String        @id @default(cuid())
+  id                 String          @id @default(cuid())
   ownerId            String
   manufacturer       String
   model              String
-  registrationNumber String        @unique
+  registrationNumber String          @unique
   year               Int
   fuelType           FuelType
-  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
-  owner              User          @relation(fields: [ownerId], references: [id])
+  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
+  owner              User            @relation(fields: [ownerId], references: [id])
   appointments       Appointment[]
+  waitlist           WaitlistEntry[]
 
   @@index([ownerId])
 }
 
 model Service {
-  id           String        @id
-  name         String        @unique
+  id           String          @id
+  name         String          @unique
   description  String
   durationMin  Int
   priceInr     Int
   appointments Appointment[]
+  waitlist     WaitlistEntry[]
 }
 
 model Bay {
@@ -119,9 +128,32 @@ model Appointment {
   bay          Bay                @relation(fields: [bayId], references: [id])
   technician   Technician         @relation(fields: [technicianId], references: [id])
   events       AppointmentEvent[]
+  waitlist     WaitlistEntry?
 
   @@index([startAt])
   @@index([customerId, startAt])
+}
+
+/// One WAITING entry per vehicle, service and date (partial unique index in the migration).
+model WaitlistEntry {
+  id            String         @id @default(cuid())
+  customerId    String
+  vehicleId     String
+  serviceId     String
+  /// IST calendar date, YYYY-MM-DD.
+  date          String
+  fromMin       Int
+  toMin         Int
+  status        WaitlistStatus @default(WAITING)
+  appointmentId String?        @unique
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  closedAt      DateTime?      @db.Timestamptz(3)
+  customer      User           @relation(fields: [customerId], references: [id])
+  vehicle       Vehicle        @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  service       Service        @relation(fields: [serviceId], references: [id])
+  appointment   Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([customerId, date])
 }
 
 /// status != null: status change. status == null: manager remark only.
