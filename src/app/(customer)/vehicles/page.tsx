@@ -11,7 +11,7 @@ export default function Vehicles() {
   const [formKey, setFormKey] = useState(0);
 
   return (
-    <div className="space-y-8">
+    <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section>
         <h1 className="font-display text-4xl font-bold uppercase">My vehicles</h1>
         {error ? <ErrorNote message={error} retry={reload} /> : !data ? <Loading label="Loading vehicles" /> : data.length ? (
