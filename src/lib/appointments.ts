@@ -44,6 +44,20 @@ export function cancelBlockedReason(user: User, status: Status, startAt: Date, n
   return null;
 }
 
+export function rescheduleBlockedReason(user: User, status: Status, startAt: Date, now = new Date()) {
+  if (user.role !== "CUSTOMER") return "Only the customer can reschedule.";
+  if (status !== "CONFIRMED") return "Only confirmed appointments can be rescheduled.";
+  if (startAt.getTime() - now.getTime() < CUSTOMER_CANCEL_NOTICE_MIN * 60_000) {
+    return "Rescheduling closes two hours before the scheduled start.";
+  }
+  return null;
+}
+
+const rescheduleDto = (value: Prisma.JsonValue) => {
+  const v = value as { fromStartAt?: string; toStartAt?: string } | null;
+  return v?.fromStartAt && v.toStartAt ? { fromStartAt: v.fromStartAt, toStartAt: v.toStartAt } : null;
+};
+
 export const onDate = (date: string) => ({ gte: istToUtc(date, 0), lt: istToUtc(date, 24 * 60) });
 
 export async function listAppointments(
@@ -85,14 +99,15 @@ export async function getAppointment(user: User, id: string): Promise<Appointmen
   });
   if (!a) throw notFound("Appointment");
   const blocked = cancelBlockedReason(user, a.status, a.startAt);
+  const unmovable = rescheduleBlockedReason(user, a.status, a.startAt);
   return {
     ...toSummary(a),
-    events: a.events.map((e) => ({ id: e.id, status: e.status, remark: e.remark, at: e.createdAt.toISOString(), actor: e.actor, reschedule: null })),
+    events: a.events.map((e) => ({ id: e.id, status: e.status, remark: e.remark, at: e.createdAt.toISOString(), actor: e.actor, reschedule: rescheduleDto(e.reschedule) })),
     canCancel: !blocked,
     cancelBlockedReason: blocked,
     nextStatus: user.role === "MANAGER" ? NEXT_STATUS[a.status] : null,
-    canReschedule: false,
-    rescheduleBlockedReason: "Rescheduling is not available yet.",
+    canReschedule: !unmovable,
+    rescheduleBlockedReason: unmovable,
   };
 }
 

@@ -10,8 +10,11 @@ import { formatDate, istDate } from "./time";
 const stale = () => new HttpError(409, "STALE_STATUS", "This appointment was updated by someone else. Refresh and try again.");
 
 /** Compare-and-set: only one of two concurrent writers can match `status = from`. */
-async function transition(tx: Prisma.TransactionClient, id: string, from: Status, to: Status, actorId: string, remark?: string) {
-  const { count } = await tx.appointment.updateMany({ where: { id, status: from }, data: { status: to } });
+async function transition(
+  tx: Prisma.TransactionClient, id: string, from: Status, to: Status, actorId: string, remark?: string, startAt?: Date,
+) {
+  // startAt guards the check-in date rule against a reschedule that commits after we read it.
+  const { count } = await tx.appointment.updateMany({ where: { id, status: from, startAt }, data: { status: to } });
   if (!count) throw stale();
   await tx.appointmentEvent.create({ data: { appointmentId: id, status: to, actorId, remark: remark || null } });
 }
@@ -29,7 +32,7 @@ export async function advanceStatus(
   if (toStatus === "CHECKED_IN" && istDate(a.startAt) > istDate()) {
     throw new HttpError(409, "INVALID_TRANSITION", `Check-in opens on the service date, ${formatDate(a.startAt)}.`);
   }
-  await db.$transaction((tx) => transition(tx, id, fromStatus, toStatus, manager.id, remark));
+  await db.$transaction((tx) => transition(tx, id, fromStatus, toStatus, manager.id, remark, a.startAt));
 }
 
 /** Takes the schedule lock because cancelling releases capacity. */

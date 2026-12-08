@@ -31,6 +31,10 @@ async function session(who) {
     }
     cookie = cookie.split(";")[0];
   }
+  call.page = async (path) => {
+    const res = await fetch(base + path, { headers: { cookie }, redirect: "manual", signal: AbortSignal.timeout(30_000) });
+    return res.status;
+  };
   return call;
 }
 
@@ -62,6 +66,25 @@ const remark = await manager("POST", `/api/appointments/${id}/remarks`, { remark
 check("manager remark saved", remark.status === 201);
 const guard = await manager("PATCH", `/api/manager/resources/bay/${booked.data.bay.id}`, { isActive: false });
 check("deactivation guarded", guard.error?.code === "RESOURCE_IN_USE");
+// Rescheduling, alternatives, heatmap and signed-in pages.
+const q = `vehicleId=${vehicle.id}&serviceId=brake&appointmentId=${id}`;
+const alts = await asha("GET", `/api/availability/alternatives?${q}&startAt=${encodeURIComponent(slot.startAt)}`);
+check("alternative slots", alts.data?.alternatives.length === 3, alts.data?.alternatives.map((a) => a.reason).join("; "));
+const target = alts.data.alternatives[0].startAt;
+const moved = await asha("POST", `/api/appointments/${id}/reschedule`, { fromStartAt: slot.startAt, startAt: target });
+check("reschedule keeps reference", moved.data?.startAt === target && moved.data.reference === booked.data.reference);
+const staleMove = await asha("POST", `/api/appointments/${id}/reschedule`, { fromStartAt: slot.startAt, startAt: slot.startAt });
+check("stale reschedule rejected", staleMove.error?.code === "STALE_STATUS");
+check("other customer cannot reschedule", (await rohan("POST", `/api/appointments/${id}/reschedule`, { fromStartAt: target, startAt: slot.startAt })).status === 404);
+const heat = await manager("GET", "/api/manager/heatmap");
+check("occupancy heatmap", heat.data?.days.length === 7 && heat.data.days.some((d) => d.buckets.some((b) => b.reservedMin > 0)));
+check("customer blocked from heatmap", (await asha("GET", "/api/manager/heatmap")).status === 403);
+const customerPages = await Promise.all(["/dashboard", "/book", "/vehicles", `/appointments/${id}`].map(asha.page));
+check("customer pages render", customerPages.every((c) => c === 200), customerPages.join(" "));
+const managerPages = await Promise.all(["/manager", "/manager/appointments", "/manager/resources", "/manager/analytics"].map(manager.page));
+check("manager pages render", managerPages.every((c) => c === 200), managerPages.join(" "));
+check("customer redirected from manager pages", (await asha.page("/manager")) === 307);
+
 const cancelled = await asha("POST", `/api/appointments/${id}/cancel`, {});
 check("customer cancel", cancelled.data?.status === "CANCELLED", `${cancelled.data?.events.length} history rows`);
 const after = await manager("GET", `/api/manager/schedule?date=${date}`);
