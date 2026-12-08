@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { STATUS_LABEL, type Status } from "@/lib/contract";
 import { ApiFailure } from "@/lib/api-client";
 
@@ -32,8 +32,40 @@ export function useLoad<T>(load: () => Promise<T>, key = "") {
     return () => { live = false; };
   }, [key, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const reload = useCallback(() => { set((s) => ({ ...s, error: undefined })); setTick((t) => t + 1); }, []);
+  const replace = useCallback((data: T) => set((s) => ({ ...s, data, error: undefined })), []);
   const fresh = state.key === key;
-  return { data: fresh ? state.data : undefined, error: fresh ? state.error : undefined, reload };
+  return { data: fresh ? state.data : undefined, error: fresh ? state.error : undefined, reload, replace };
+}
+
+/** Quietly re-fetch while the tab is visible: on return to the tab and, if `everyMs` is set, on a timer.
+ *  A failed refresh leaves what is on screen alone and is reported through `failed`. */
+export function useRefresh<T>(load: () => Promise<T>, apply: (data: T) => void, enabled: boolean, everyMs = 0) {
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
+  const [failed, setFailed] = useState(false);
+  const fns = useRef({ load, apply });
+  useEffect(() => { fns.current = { load, apply }; });
+  const running = useRef(false);
+  const check = useCallback(async () => {
+    if (running.current) return;
+    running.current = true;
+    try {
+      fns.current.apply(await fns.current.load());
+      setCheckedAt(new Date());
+      setFailed(false);
+    } catch (e) {
+      if (e instanceof ApiFailure && e.status === 401) window.location.assign("/login");
+      else setFailed(true);
+    }
+    running.current = false;
+  }, []);
+  useEffect(() => {
+    if (!enabled) return;
+    const run = () => { if (!document.hidden) void check(); };
+    document.addEventListener("visibilitychange", run);
+    const timer = everyMs ? window.setInterval(run, everyMs) : undefined;
+    return () => { document.removeEventListener("visibilitychange", run); window.clearInterval(timer); };
+  }, [enabled, everyMs, check]);
+  return { checkedAt, failed, check };
 }
 
 export function StatusTag({ status }: { status: Status }) {

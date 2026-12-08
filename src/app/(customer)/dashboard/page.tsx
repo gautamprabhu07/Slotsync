@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Rail } from "@/components/rail";
-import { ErrorNote, Loading, Plate, StatusTag, useLoad } from "@/components/ui";
+import { ErrorNote, Loading, Plate, StatusTag, useLoad, useRefresh } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import type { AppointmentSummary } from "@/lib/contract";
 import { formatDate, formatInr, formatTime } from "@/lib/time";
@@ -46,10 +46,12 @@ function nextStep(a: AppointmentSummary | undefined, now: number) {
 }
 
 export default function Dashboard() {
-  const { data, error, reload } = useLoad(async () => {
+  const fetchAll = async () => {
     const [appointments, vehicles] = await Promise.all([api.appointments(), api.vehicles()]);
     return { appointments, vehicles, loadedAt: Date.now() };
-  });
+  };
+  const { data, error, reload, replace } = useLoad(fetchAll);
+  useRefresh(fetchAll, replace, !!data); // on return to the tab
 
   const byStart = [...(data?.appointments ?? [])].sort((a, b) => a.startAt.localeCompare(b.startAt));
   const active = byStart.filter((a) => IN_SHOP.includes(a.status)).sort((a, b) => IN_SHOP.indexOf(a.status) - IN_SHOP.indexOf(b.status));

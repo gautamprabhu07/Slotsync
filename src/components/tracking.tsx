@@ -7,7 +7,7 @@ import type { AppointmentDetail } from "@/lib/contract";
 import { formatDate, formatTime } from "@/lib/time";
 import { Facts, jobRows, Timeline, useAction } from "./job";
 import { Rail } from "./rail";
-import { ErrorNote, Loading, Plate, StatusTag, useLoad } from "./ui";
+import { ErrorNote, Loading, Plate, StatusTag, useLoad, useRefresh } from "./ui";
 
 export function Tracking({ id }: { id: string }) {
   const loaded = useLoad(() => api.appointment(id), id);
@@ -18,6 +18,14 @@ export function Tracking({ id }: { id: string }) {
     () => { setUpdated(undefined); setConfirming(false); loaded.reload(); },
   );
   const a = updated ?? loaded.data;
+  const terminal = a?.status === "COMPLETED" || a?.status === "CANCELLED";
+  const live = useRefresh(
+    () => api.appointment(id),
+    // History is append-only, so a shorter one is an older response that arrived late.
+    (next) => setUpdated((prev) => (prev && prev.events.length > next.events.length ? prev : next)),
+    !!a && !terminal,
+    20_000,
+  );
   const back = <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-1.5 font-semibold"><ArrowLeft size={16} aria-hidden /> My garage</Link>;
 
   if (loaded.error) return <div className="space-y-3">{back}<ErrorNote message={loaded.error} retry={loaded.reload} /></div>;
@@ -32,8 +40,14 @@ export function Tracking({ id }: { id: string }) {
           <h1 className="font-display text-5xl font-bold tracking-wide">{a.reference}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 font-semibold">{a.service.name} <Plate value={a.vehicle.registrationNumber} /> <StatusTag status={a.status} /></p>
         </div>
-        <p className="text-right"><span className="block text-sm text-ink-2">{formatDate(a.startAt)} · estimated ready</span><span className="font-display text-4xl font-bold tabular-nums">{formatTime(a.endAt)}</span></p>
+        <p className="sm:text-right"><span className="block text-sm text-ink-2">{formatDate(a.startAt)} · estimated ready</span><span className="font-display text-4xl font-bold tabular-nums">{formatTime(a.endAt)}</span></p>
       </div>
+      {!terminal && (
+        <p className="flex flex-wrap items-center gap-x-3 text-sm text-ink-2">
+          <span role="status">{live.failed ? "Could not refresh, so this may be out of date. Trying again shortly." : live.checkedAt ? `Checked at ${formatTime(live.checkedAt)}. Rechecks every 20 seconds while this tab is open.` : "Rechecks every 20 seconds while this tab is open."}</span>
+          <button className="min-h-11 cursor-pointer font-semibold text-ink underline underline-offset-4" onClick={live.check}>Check now</button>
+        </p>
+      )}
       {a.status === "CANCELLED" ? <p className="border-l-4 border-cancelled bg-panel px-4 py-3">This appointment was cancelled. The reason, if given, is in the history below.</p> : <Rail status={a.status} />}
       <div className="grid gap-8 md:grid-cols-2">
         <section>
