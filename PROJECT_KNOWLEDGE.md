@@ -85,7 +85,8 @@ Source for README, slides and speaker notes. Last verified 12:36 IST, G4.
 | Feedback | src/lib/feedback.ts, migration 0006 | Primary key on appointment id settles double submits. |
 
 - `npx vitest run`: 73/73. New: ETA authorization, states, concurrency, unchanged availability; ICS escaping and folding; CSV formula neutralisation and range bounds; waitlist ownership, duplicates, limit under concurrency, stale claim, simultaneous claims, forced rollback; feedback once and owner only.
-- Production (bac2230): smoke 53/53 at 13:37 IST. Each run leaves fictional records: cancelled bookings, one completed job with a delay and a rating, and closed waitlist entries.
+- Production (080d876, with all screens): smoke 53/53 at 13:42 IST. The new screens were checked on local builds by the frontend session; not checked: .ics in a calendar app, CSV in Excel, a physical phone, a screen reader.
+- Each smoke run leaves fictional records: cancelled bookings, one completed job with a delay and a rating, and closed waitlist entries.
 - Rollback point before this phase: tag g5-release-e85e8cf.
 
 ## Limitations
