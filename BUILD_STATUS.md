@@ -11,6 +11,9 @@ Deployed: https://slotsync-theta-khaki.vercel.app (code 8a40ccf). Repo: https://
 All mandatory APIs and screens (ui/frontend 8a40ccf) are merged. Production smoke 19/19, local tests 30/30.
 Redeploy: push, then `vercel deploy --prod --yes`. Demo data: `npm run db:seed-demo` (idempotent, dates relative to today).
 
+## G4 checkpoint (12:36)
+Deadline extended to 14:04; new features stop at 13:10. Deployed afc4b95: rescheduling, alternative slots, occupancy heatmap. Tests 43/43, production smoke 28/28. Checkpoint tag `pre-g4` = b33b860.
+
 ## Ledger (V: T = local HTTP test, P = production smoke, U = screen checked by the frontend session locally)
 | Req | What | BE | UI | V |
 |---|---|---|---|---|

@@ -1,5 +1,5 @@
 # Project knowledge (verified facts only)
-Source for README, slides and speaker notes. Last verified 12:17 IST, G3.
+Source for README, slides and speaker notes. Last verified 12:36 IST, G4.
 
 ## Code map
 | Concern | Where |
@@ -52,10 +52,25 @@ Source for README, slides and speaker notes. Last verified 12:17 IST, G3.
 
 - Frontend session, headless Edge on a local build: four lifecycle steps, remark, both cancellations, resource toggle and refusal, analytics ranges, search and status filter, booking conflict recovery, keyboard booking and drawer, 390px layouts without page overflow. Screenshots: ../mock2-ui/screenshots/final-*.
 
+## G4 architecture and trade-offs
+| Feature | Code | Trade-off |
+|---|---|---|
+| Reschedule (POST /api/appointments/:id/reschedule) | src/lib/reschedule.ts | Reuses the global lock; keeps the same bay and technician when free. `fromStartAt` makes a second concurrent move fail instead of overwriting. |
+| Alternatives (GET /api/availability/alternatives) | getAlternatives in src/lib/booking.ts | One window read, computed in memory; nearest-first ranking, not an optimiser. |
+| Heatmap (GET /api/manager/heatmap) | src/lib/heatmap.ts | Computed on request; capacity uses all bays because availability history is not stored. |
+
+- Status updates now also require the start time to be unchanged, so a reschedule cannot slip a job past the check-in date rule.
+- Migration 0002 adds nullable `AppointmentEvent.reschedule` (JSON: previous and new start, bay, technician).
+
+## G4 evidence
+- Pre-enhancement checkpoint: b33b860 (tag `pre-g4`, Vercel deployment slotsync-g4v4z69p9, still Ready). Earlier release tag `g3-release-8a40ccf`.
+- Production concurrency before G4 (b33b860): three last-bay races 201/409 SLOT_UNAVAILABLE with 3 rows each; burst of 10 gave 3 created, 7 rejected; 12 fixture appointments and 2 accounts removed.
+- `npx vitest run`: 43/43. New: forced history failure rolls the move back; two-hour boundary; own-reservation exclusion; reschedule against booking, reschedule, cancel and deactivation; exact alternative ranking and tie-break; stale suggestion rejected; heatmap values from known rows.
+- Production (afc4b95): smoke 28/28.
+
 ## Limitations
 - Overruns are not modelled: the booked interval stays as reserved.
 - A completed appointment whose scheduled end is still ahead blocks deactivation (literal reading of the requirement).
 - No login rate limiting. Appointment list capped at 300. Expired sessions are not purged.
-- Concurrent requests were tested locally, not against the deployed app.
 - Screens were verified on a local build, not on the deployed site.
 - `npm audit` reports findings in development tooling (Prisma CLI, Vitest).
