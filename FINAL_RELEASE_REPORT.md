@@ -1,7 +1,16 @@
 # SlotSync final release report
 Audit on 8 Dec 2026, 13:56 to 14:08 IST. Feature freeze in force.
 
-## Release
+## Current release (15:18 IST)
+Application commit `fecca53c895d248eff176b7d60dcc8812be5dee7` (tag `release-fecca53`), deployment `dpl_YK38XLE47eTf1QDVYi8fkFY7uUnK`. It is `a11fa79` plus a login intro animation (`a4b2908`, four frontend files), authorised by the owner despite the freeze.
+
+Checked on this commit: typecheck, build, 73 of 73 tests, health 200; on the live `/login` the intro starts and clears itself, with no console errors. Not re-run: production smoke test, signed-in screens, acceptance ledger.
+
+To undo: promote `dpl_BLK2Ls41242nqpfEv5W1XKYXSbVv` (`a11fa79`) in Vercel.
+
+## Audited release
+The rest of this report describes `a11fa79`.
+
 | Item | Value |
 |---|---|
 | Application commit | `a11fa798c17c7295e1f724aa9b5df4d0607e6e31` (tag `release-a11fa79`) |
@@ -11,7 +20,7 @@ Audit on 8 Dec 2026, 13:56 to 14:08 IST. Feature freeze in force.
 | Database | Neon PostgreSQL, 6 of 6 migrations applied, schema up to date |
 | Previous verified release | tag `g5-release-e85e8cf` |
 
-`main` is `a11fa79` plus documentation-only commits made during this audit; they were not redeployed.
+Documentation commits made during the audit were not redeployed.
 
 **Frontend wording commit:** `8fc2532` is a parent of the merge `a11fa79` (`git merge-base --is-ancestor 8fc2532 a11fa79` succeeds), so it is included.
 

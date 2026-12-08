@@ -54,5 +54,7 @@ Release a11fa79 audited: see FINAL_RELEASE_REPORT.md. No code changes; README se
 
 Production test data cleaned at 14:52 IST.
 
+Login intro shipped at 15:18 IST (fecca53, tag release-fecca53), owner authorised.
+
 ## Next tasks
 Owner: check signed-in screens on production; open the DOCX; attach PPTX and DOCX; submit.
