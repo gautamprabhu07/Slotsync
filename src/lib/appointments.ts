@@ -1,6 +1,7 @@
 /** Appointment reads and serialisation, scoped by the requesting user. Server only. */
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
+import { ETA_STATUSES, delayRisks } from "./delays";
 import { notFound } from "./http";
 import { CLOSE_MIN, CUSTOMER_CANCEL_NOTICE_MIN, OPEN_MIN, istToUtc } from "./time";
 import { NEXT_STATUS, type AppointmentDetail, type AppointmentSummary, type Schedule, type Status, type User } from "./contract";
@@ -26,6 +27,7 @@ export const toSummary = (a: Row): AppointmentSummary => ({
   startAt: a.startAt.toISOString(),
   endAt: a.endAt.toISOString(),
   priceInr: a.priceInr,
+  estimatedCompletionAt: a.etaAt?.toISOString() ?? null,
   customer: a.customer,
   vehicle: vehicleDto(a.vehicle),
   service: a.service,
@@ -56,6 +58,11 @@ export function rescheduleBlockedReason(user: User, status: Status, startAt: Dat
 const rescheduleDto = (value: Prisma.JsonValue) => {
   const v = value as { fromStartAt?: string; toStartAt?: string } | null;
   return v?.fromStartAt && v.toStartAt ? { fromStartAt: v.fromStartAt, toStartAt: v.toStartAt } : null;
+};
+
+const etaDto = (value: Prisma.JsonValue) => {
+  const v = value as { fromAt: string | null; toAt?: string } | null;
+  return v?.toAt ? { fromAt: v.fromAt, toAt: v.toAt } : null;
 };
 
 export const onDate = (date: string) => ({ gte: istToUtc(date, 0), lt: istToUtc(date, 24 * 60) });
@@ -102,12 +109,14 @@ export async function getAppointment(user: User, id: string): Promise<Appointmen
   const unmovable = rescheduleBlockedReason(user, a.status, a.startAt);
   return {
     ...toSummary(a),
-    events: a.events.map((e) => ({ id: e.id, status: e.status, remark: e.remark, at: e.createdAt.toISOString(), actor: e.actor, reschedule: rescheduleDto(e.reschedule) })),
+    events: a.events.map((e) => ({ id: e.id, status: e.status, remark: e.remark, at: e.createdAt.toISOString(), actor: e.actor, reschedule: rescheduleDto(e.reschedule), eta: etaDto(e.eta) })),
     canCancel: !blocked,
     cancelBlockedReason: blocked,
     nextStatus: user.role === "MANAGER" ? NEXT_STATUS[a.status] : null,
     canReschedule: !unmovable,
     rescheduleBlockedReason: unmovable,
+    canUpdateEta: user.role === "MANAGER" && ETA_STATUSES.includes(a.status),
+    delayRisk: user.role === "MANAGER" ? await delayRisks(a) : null,
   };
 }
 
@@ -122,5 +131,12 @@ export async function getSchedule(date: string): Promise<Schedule> {
       orderBy: { startAt: "asc" },
     }),
   ]);
-  return { date, openMin: OPEN_MIN, closeMin: CLOSE_MIN, bays, technicians, appointments: rows.map(toSummary) };
+  const risks = await Promise.all(
+    rows.map(async (a) => ({ appointmentId: a.id, reference: a.reference, estimatedCompletionAt: a.etaAt?.toISOString() ?? "", affected: await delayRisks(a) })),
+  );
+  return {
+    date, openMin: OPEN_MIN, closeMin: CLOSE_MIN, bays, technicians,
+    appointments: rows.map(toSummary),
+    delayRisks: risks.filter((r) => r.affected.length),
+  };
 }

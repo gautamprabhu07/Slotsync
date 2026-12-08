@@ -48,6 +48,16 @@ export const api = {
     call<C.AppointmentDetail>(`/api/appointments/${id}/cancel`, "POST", b),
   addRemark: (id: string, b: z.input<typeof C.remarkSchema>) =>
     call<C.AppointmentDetail>(`/api/appointments/${id}/remarks`, "POST", b),
+  updateEta: (id: string, b: z.input<typeof C.etaSchema>) =>
+    call<C.AppointmentDetail>(`/api/appointments/${id}/eta`, "POST", b),
+  /** Download links, not JSON calls. */
+  calendarUrl: (id: string) => `/api/appointments/${id}/calendar`,
+  exportUrl: (q: z.input<typeof C.rangeQuery> = {}) => `/api/manager/export${qs(q)}`,
+  waitlist: () => call<C.WaitlistEntry[]>("/api/waitlist"),
+  joinWaitlist: (b: z.input<typeof C.waitlistSchema>) => call<C.WaitlistEntry>("/api/waitlist", "POST", b),
+  withdrawWaitlist: (id: string) => call<C.WaitlistEntry>(`/api/waitlist/${id}/withdraw`, "POST"),
+  claimWaitlist: (id: string, b: z.input<typeof C.claimSchema>) =>
+    call<C.AppointmentDetail>(`/api/waitlist/${id}/claim`, "POST", b),
   resources: (date?: string) => call<C.Resources>(`/api/manager/resources${qs({ date })}`),
   setResource: (kind: "bay" | "technician", id: string, isActive: boolean) =>
     call<null>(`/api/manager/resources/${kind}/${id}`, "PATCH", { isActive }),

@@ -1,7 +1,7 @@
 /** CONTRACT v1.0: authoritative API types. Owned by the integration session. Client-safe. */
 import { z } from "zod";
 
-export const CONTRACT_VERSION = "1.1";
+export const CONTRACT_VERSION = "1.2";
 export const ROLES = ["CUSTOMER", "MANAGER"] as const;
 export const FUEL_TYPES = ["PETROL", "DIESEL", "ELECTRIC", "HYBRID"] as const;
 export const STATUSES = ["CONFIRMED", "CHECKED_IN", "IN_PROGRESS", "READY_FOR_PICKUP", "COMPLETED", "CANCELLED"] as const;
@@ -66,6 +66,19 @@ export const rescheduleSchema = z.strictObject({
   fromStartAt: z.iso.datetime({ offset: true }), // the start the customer was looking at
   startAt: z.iso.datetime({ offset: true }),
 });
+export const etaSchema = z.strictObject({
+  fromEstimatedCompletionAt: z.iso.datetime({ offset: true }).nullable(), // the value on screen
+  estimatedCompletionAt: z.iso.datetime({ offset: true }),
+  reason: z.string().trim().min(1).max(500),
+});
+export const waitlistSchema = z.strictObject({
+  vehicleId: z.string().min(1),
+  serviceId: z.string().min(1),
+  date: dateStr,
+  fromMin: z.number().int().min(540).max(1080).multipleOf(15),
+  toMin: z.number().int().min(540).max(1080).multipleOf(15),
+});
+export const claimSchema = z.strictObject({ startAt: z.iso.datetime({ offset: true }) });
 export const heatmapQuery = z.object({ from: dateStr.optional(), to: dateStr.optional() });
 export const appointmentQuery = z.object({
   q: z.string().trim().max(60).optional(),
@@ -100,6 +113,11 @@ export type ErrorCode =
   | "RESOURCE_IN_USE"
   | "RESCHEDULE_NOT_ALLOWED"
   | "RATE_LIMITED"
+  | "ETA_NOT_ALLOWED"
+  | "EXPORT_NOT_ALLOWED"
+  | "WAITLIST_DUPLICATE"
+  | "WAITLIST_LIMIT"
+  | "WAITLIST_CLOSED"
   | "INTERNAL";
 export interface ApiError { code: ErrorCode; message: string; fields?: Record<string, string> }
 
@@ -113,12 +131,14 @@ export interface Availability { date: string; service: Service; slots: Slot[] }
 export interface ResourceRef { id: string; name: string }
 export interface AppointmentSummary {
   id: string; reference: string; status: Status; startAt: string; endAt: string; priceInr: number;
+  estimatedCompletionAt: string | null; // revised ETA; endAt stays the planned reservation
   customer: { id: string; name: string };
   vehicle: Vehicle; service: Service; technician: ResourceRef; bay: ResourceRef;
 }
 export interface AppointmentEvent {
   id: string; status: Status | null; remark: string | null; at: string; actor: { name: string; role: Role };
   reschedule: { fromStartAt: string; toStartAt: string } | null;
+  eta: { fromAt: string | null; toAt: string } | null; // reason is `remark`
 }
 export interface AppointmentDetail extends AppointmentSummary {
   events: AppointmentEvent[]; // oldest first
@@ -127,6 +147,18 @@ export interface AppointmentDetail extends AppointmentSummary {
   nextStatus: Status | null; // always null for customers
   canReschedule: boolean; // true only for the owning customer
   rescheduleBlockedReason: string | null;
+  canUpdateEta: boolean; // manager, while checked in or in progress
+  delayRisk: DelayRisk[] | null; // null for customers
+}
+/** A later booking on the same bay or technician starting before the revised ETA. A warning, not a conflict. */
+export interface DelayRisk {
+  appointmentId: string; reference: string; startAt: string; resources: ("bay" | "technician")[]; overlapMin: number;
+}
+export interface WaitlistEntry {
+  id: string; vehicle: Vehicle; service: Service; date: string; fromMin: number; toMin: number;
+  status: "WAITING" | "WITHDRAWN" | "CONVERTED" | "EXPIRED";
+  appointmentId: string | null; createdAt: string;
+  opportunities: { startAt: string; endAt: string }[]; // free right now, not reserved
 }
 export interface Resource extends ResourceRef {
   kind: "bay" | "technician";
@@ -143,6 +175,7 @@ export interface Schedule {
   bays: (ResourceRef & { isActive: boolean })[];
   technicians: (ResourceRef & { isActive: boolean })[];
   appointments: AppointmentSummary[]; // non-cancelled
+  delayRisks: { appointmentId: string; reference: string; estimatedCompletionAt: string; affected: DelayRisk[] }[];
 }
 export interface Utilization extends ResourceRef { isActive: boolean; reservedMin: number; capacityMin: number; pct: number }
 export interface Analytics {
