@@ -37,6 +37,8 @@ Open all seven days; booking horizon 60 days; one centre; registration and passw
 1. `vercel login`. 2. Neon database URLs. 3. Authorize push to gautamprabhu07/Slotsync (exists, empty, public).
 Existing remote `slotsync` points at github.com/slok/sloth: do not push there.
 
+Neon project `slotsync` (Singapore) migrated and seeded 11:25. Cloud env is in `.env.neon` (ignored). This network has broken IPv6: run cloud DB commands as `node --env-file=.env.neon scripts/neon-ipv4.cjs "<cmd>"`.
+
 ## Next tasks
 **Integration (main):** API routes and src/lib/scheduling (auth, vehicles, services, availability, booking, schedule first), sample appointments in seed, concurrency and rule tests, then lifecycle, resources, analytics, deploy.
 **Frontend (ui/frontend, port 3001):** tokens and shell; /login; /book; /manager schedule board; /dashboard; /vehicles; /appointments/[id]; manager appointments, resources, analytics. Build against src/lib/contract.ts; run `git merge main` to pick up the APIs.
