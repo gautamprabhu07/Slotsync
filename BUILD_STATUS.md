@@ -49,7 +49,7 @@ Login throttling and workload rule on reschedule: done. 53/53 tests; production 
 ## G6 checkpoint (13:40 IST; deadline extended to 15:04)
 Delays, ICS and CSV exports, waitlist, feedback: done, screens merged and deployed (080d876). 73/73 tests; production smoke 53/53 at 13:42. Feature freeze 14:00.
 
-## Release audit (14:15 IST)
+## Release audit (14:08 IST)
 Release a11fa79 audited: see FINAL_RELEASE_REPORT.md. No code changes; README setup step fixed.
 
 ## Next tasks
