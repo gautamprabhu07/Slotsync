@@ -91,7 +91,7 @@ export function Waitlist({ onBooked }: { onBooked: () => void }) {
   }
 
   const waiting = list.data?.filter((w) => w.status === "WAITING") ?? [];
-  if (list.error) return <ErrorNote message={list.error} retry={list.reload} />;
+  if (list.error) return <ErrorNote message={`Your waitlist could not be loaded. ${list.error}`} retry={list.reload} />;
   if (!waiting.length && !notice && !error) return null;
 
   return (

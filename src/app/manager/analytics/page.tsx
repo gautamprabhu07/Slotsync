@@ -111,9 +111,9 @@ export default function AnalyticsPage() {
           ))}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
         <DownloadLink key={`${range.from}|${range.to}`} href={api.exportUrl(range)} label="Export CSV" fallbackName={`slotsync-${range.from}-to-${range.to}.csv`} />
-        <p className="text-sm text-ink-2">Appointments from {dayLabel(range.from)} to {dayLabel(range.to)}.</p>
+        <p className="flex min-h-11 items-center text-sm text-ink-2">Appointments from {dayLabel(range.from)} to {dayLabel(range.to)}.</p>
       </div>
       {error ? <ErrorNote message={error} retry={reload} /> : !data || !metrics ? <Loading label="Loading analytics" /> : (
         <>
