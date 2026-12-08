@@ -2,6 +2,8 @@
 Audit on 8 Dec 2026, 13:56 to 14:08 IST. Feature freeze in force.
 
 ## Current release (9 Dec, after the deadline)
+Application commit `9e371cb` (tag `release-9e371cb`), deployment `dpl_8r3oS2WFgiuhSGAFPDwNX7iXGBoA`: Google sign-in now creates a customer account on first use, authorised by the owner. Typecheck, build and 84 of 84 tests pass; live health 200. A completed Google sign-in has not yet been verified. The previous release follows.
+
 Application commit `6dace88c27b89b0a2bb0fe431a0ac221620aeba9` (tag `release-6dace88`), deployment `dpl_2KhP55eNG9ZCUrhSpuwhdMRcn89p`: `fecca53` plus optional Google sign-in for existing accounts, authorised by the owner. Typecheck, build and 83 of 83 tests pass; live health 200 and Google accepts the sign-in redirect. A completed Google sign-in has not yet been verified.
 
 ## Post-deadline release: login intro (8 Dec, 15:18 IST)
