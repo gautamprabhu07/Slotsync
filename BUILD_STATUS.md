@@ -46,5 +46,8 @@ Existing remote `slotsync` points at github.com/slok/sloth: do not push there.
 ## G5 checkpoint (13:00 IST)
 Login throttling and workload rule on reschedule: done. 53/53 tests; production smoke 33/33. Calendar export skipped. Feature freeze 13:10.
 
+## G6 checkpoint (13:40 IST; deadline extended to 15:04)
+Delays, ICS and CSV exports, waitlist, feedback: backend done and deployed (bac2230). 73/73 tests; production smoke 53/53. Feature freeze 14:00.
+
 ## Next tasks
 User check of deployed screens, slides and speaker notes; submit URL, repository and SHA.

@@ -76,8 +76,20 @@ Source for README, slides and speaker notes. Last verified 12:36 IST, G4.
 - Production (24bdf3f code): smoke 33/33, including the expected technician computed from the live schedule, and 401 x5 then 429 with Retry-After 899.
 - Calendar export was not built (time budget).
 
+## v1.2: after booking
+| Feature | Code | Trade-off |
+|---|---|---|
+| Delay ETA | src/lib/delays.ts, POST .../eta, migration 0004 | `etaAt` is separate from the reserved interval; compare-and-set on the ETA seen; risk computed on read. |
+| Exports | src/lib/exports.ts, .../calendar, /api/manager/export | Built on request from stored rows; UTC times avoid a VTIMEZONE block. |
+| Waitlist | src/lib/waitlist.ts, `reserve` in booking.ts, migration 0005 | Normal booking and claims share one allocation routine and lock; partial unique index forbids duplicates; matching on demand, no jobs. |
+| Feedback | src/lib/feedback.ts, migration 0006 | Primary key on appointment id settles double submits. |
+
+- `npx vitest run`: 73/73. New: ETA authorization, states, concurrency, unchanged availability; ICS escaping and folding; CSV formula neutralisation and range bounds; waitlist ownership, duplicates, limit under concurrency, stale claim, simultaneous claims, forced rollback; feedback once and owner only.
+- Production (bac2230): smoke 53/53 at 13:37 IST. Each run leaves fictional records: cancelled bookings, one completed job with a delay and a rating, and closed waitlist entries.
+- Rollback point before this phase: tag g5-release-e85e8cf.
+
 ## Limitations
-- Overruns are not modelled: the booked interval stays as reserved.
+- Delays do not move reservations: a later booking on a delayed bay or technician needs manual handling. No notifications.
 - A completed appointment whose scheduled end is still ahead blocks deactivation (literal reading of the requirement).
 - Login limiting is per address, with no multi-factor sign-in. Appointment list capped at 300. Expired sessions are not purged.
 - Screens were verified on a local build, not on the deployed site.
