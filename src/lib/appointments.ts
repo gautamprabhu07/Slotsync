@@ -5,7 +5,7 @@ import { notFound } from "./http";
 import { CLOSE_MIN, CUSTOMER_CANCEL_NOTICE_MIN, OPEN_MIN, istToUtc } from "./time";
 import { NEXT_STATUS, type AppointmentDetail, type AppointmentSummary, type Schedule, type Status, type User } from "./contract";
 
-const summaryInclude = {
+export const summaryInclude = {
   customer: { select: { id: true, name: true } },
   vehicle: true,
   service: true,
@@ -19,7 +19,7 @@ export const vehicleDto = ({ id, manufacturer, model, registrationNumber, year, 
   id, manufacturer, model, registrationNumber, year, fuelType,
 });
 
-const summary = (a: Row): AppointmentSummary => ({
+export const toSummary = (a: Row): AppointmentSummary => ({
   id: a.id,
   reference: a.reference,
   status: a.status,
@@ -72,7 +72,7 @@ export async function listAppointments(
     orderBy: { startAt: "desc" },
     take: 300,
   });
-  return rows.map(summary);
+  return rows.map(toSummary);
 }
 
 export async function getAppointment(user: User, id: string): Promise<AppointmentDetail> {
@@ -86,7 +86,7 @@ export async function getAppointment(user: User, id: string): Promise<Appointmen
   if (!a) throw notFound("Appointment");
   const blocked = cancelBlockedReason(user, a.status, a.startAt);
   return {
-    ...summary(a),
+    ...toSummary(a),
     events: a.events.map((e) => ({ id: e.id, status: e.status, remark: e.remark, at: e.createdAt.toISOString(), actor: e.actor })),
     canCancel: !blocked,
     cancelBlockedReason: blocked,
@@ -105,5 +105,5 @@ export async function getSchedule(date: string): Promise<Schedule> {
       orderBy: { startAt: "asc" },
     }),
   ]);
-  return { date, openMin: OPEN_MIN, closeMin: CLOSE_MIN, bays, technicians, appointments: rows.map(summary) };
+  return { date, openMin: OPEN_MIN, closeMin: CLOSE_MIN, bays, technicians, appointments: rows.map(toSummary) };
 }
